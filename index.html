@@ -7947,6 +7947,7 @@
             function toggleNotif() {
                 notifEnabled = !notifEnabled;
                 localStorage.setItem('notifEnabled', String(notifEnabled));
+                if (window.skuyPush) window.skuyPush.setEnabled(notifEnabled); // push luar-app (OneSignal)
 
                 if (notifEnabled) {
                     mulaiNotif();
@@ -8013,7 +8014,8 @@
                 if (Notification.permission === 'default') {
                     // Minta izin saat user tap pertama kali
                     document.addEventListener('click', function mintaIzin() {
-                        Notification.requestPermission();
+                        if (window.skuyPush) window.skuyPush.requestPermission();
+                        else Notification.requestPermission();
                         document.removeEventListener('click', mintaIzin);
                     }, { once: true });
                 }
@@ -8261,6 +8263,73 @@
             };
 
             refresh();
+        })();
+    </script>
+    <script>
+        // ===== Notifikasi di luar app (Web Push lewat OneSignal) =====
+        // Cara aktifin: isi ONESIGNAL_APP_ID di bawah dengan App ID dari dashboard OneSignal.
+        // Selama masih berisi tulisan ISI_..., blok ini diam & app jalan persis seperti biasa.
+        (function () {
+            var ONESIGNAL_APP_ID = 'ISI_APP_ID_ONESIGNAL_DI_SINI';
+
+            if (!ONESIGNAL_APP_ID || ONESIGNAL_APP_ID.indexOf('ISI_') === 0) return;
+            if (localStorage.getItem('isLoggedIn') !== 'true') return;
+
+            // Lokasi folder app (di GitHub Pages: "/Skuy/"), supaya tetap bener kalau nanti pindah domain.
+            var base = location.pathname.replace(/[^\/]*$/, '');
+
+            window.OneSignalDeferred = window.OneSignalDeferred || [];
+            var sdk = document.createElement('script');
+            sdk.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';
+            sdk.defer = true;
+            document.head.appendChild(sdk);
+
+            window.OneSignalDeferred.push(async function (OneSignal) {
+                try {
+                    await OneSignal.init({
+                        appId: ONESIGNAL_APP_ID,
+                        // Worker OneSignal ditaruh di folder sendiri (onesignal/) dengan scope terpisah,
+                        // biar gak bentrok sama sw.js punya app.
+                        serviceWorkerPath: base.replace(/^\//, '') + 'onesignal/OneSignalSDKWorker.js',
+                        serviceWorkerParam: { scope: base + 'onesignal/' }
+                    });
+
+                    // Tandai perangkat ini: kelas apa & role apa. Dipakai buat ngirim notif per kelas.
+                    var role = localStorage.getItem('role') || 'user';
+                    var kelasRaw = role === 'admin' ? 'ADMIN' : (localStorage.getItem('userKelas') || '');
+                    var kelas = kelasRaw.trim().toUpperCase().replace(/\s+/g, '');
+                    if (kelas) OneSignal.User.addTags({ kelas: kelas, role: role });
+
+                    // Ikuti pilihan tombol Notifikasi di Profil
+                    if (localStorage.getItem('notifEnabled') === 'false') {
+                        OneSignal.User.PushSubscription.optOut();
+                    }
+                } catch (e) {
+                    console.warn('[Push] OneSignal gagal init:', e);
+                }
+            });
+
+            window.skuyPush = {
+                // Dipanggil saat user pertama kali ngetuk layar (butuh gesture buat minta izin)
+                requestPermission: function () {
+                    window.OneSignalDeferred.push(async function (OneSignal) {
+                        try { await OneSignal.Notifications.requestPermission(); } catch (e) { }
+                    });
+                },
+                // Dipanggil saat tombol Notifikasi di Profil diganti
+                setEnabled: function (on) {
+                    window.OneSignalDeferred.push(async function (OneSignal) {
+                        try {
+                            if (on) {
+                                await OneSignal.Notifications.requestPermission();
+                                OneSignal.User.PushSubscription.optIn();
+                            } else {
+                                OneSignal.User.PushSubscription.optOut();
+                            }
+                        } catch (e) { }
+                    });
+                }
+            };
         })();
     </script>
 </body>
