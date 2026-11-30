@@ -8270,7 +8270,7 @@
         // Cara aktifin: isi ONESIGNAL_APP_ID di bawah dengan App ID dari dashboard OneSignal.
         // Selama masih berisi tulisan ISI_..., blok ini diam & app jalan persis seperti biasa.
         (function () {
-            var ONESIGNAL_APP_ID = 'ISI_APP_ID_ONESIGNAL_DI_SINI';
+            var ONESIGNAL_APP_ID = '499d3ce8-664b-428c-b770-7f46a5618bc4';
 
             if (!ONESIGNAL_APP_ID || ONESIGNAL_APP_ID.indexOf('ISI_') === 0) return;
             if (localStorage.getItem('isLoggedIn') !== 'true') return;
@@ -8303,6 +8303,9 @@
                     // Ikuti pilihan tombol Notifikasi di Profil
                     if (localStorage.getItem('notifEnabled') === 'false') {
                         OneSignal.User.PushSubscription.optOut();
+                    } else if (OneSignal.Notifications.permission) {
+                        // Izin sudah diberikan sebelumnya (mis. dari versi app lama) -> daftarkan langganannya
+                        OneSignal.User.PushSubscription.optIn();
                     }
                 } catch (e) {
                     console.warn('[Push] OneSignal gagal init:', e);
