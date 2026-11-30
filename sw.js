@@ -1,5 +1,5 @@
-// SkuyJadwal Service Worker v12 - PWA installable (manifest + ikon), ikon & badge notif sudah ada filenya
-const CACHE_VERSION = 'skuy-v32';
+// SkuyJadwal Service Worker v13 - nama app SkuyJadwal + badge notif (siluet buku) di semua notifikasi
+const CACHE_VERSION = 'skuy-v33';
 const CACHE_NAME = CACHE_VERSION;
 const FONT_CACHE = 'skuy-fonts-v1';
 const IMAGE_CACHE = 'skuy-images-v1';
