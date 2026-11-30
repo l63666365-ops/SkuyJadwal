@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="color-scheme" content="light">
+    <!-- PWA: bisa di-install ke layar utama (Android Chrome: menu ⋮ > Pasang aplikasi) -->
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#e2e5f0">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="SkuyJadwal">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Skuy">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+    <title>Login SkuyJadwal</title>
+    <style>
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap');
+
+html {
+    font-size: 7.5px !important;
+    -webkit-text-size-adjust: 100% !important;
+    -moz-text-size-adjust: 100% !important;
+    text-size-adjust: 100% !important;
+}
+
+/* Tema HANYA ditentukan lewat atribut data-theme (default terang, gelap kalau user milih).
+   color-scheme dideklarasiin eksplisit supaya kontrol bawaan browser (scrollbar, input
+   tanggal/jam, dll) ikut tema app — bukan ikut mode gelap sistem HP — dan supaya
+   WebView gak nebak sendiri buat menggelapkan halaman ini. */
+:root {
+    color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+}
+
+* { 
+    margin: 0; 
+    padding: 0; 
+    box-sizing: border-box; 
+    font-family: 'Poppins', sans-serif; 
+}
+        
+:root {
+    --bg-color: #e2e5f0; 
+    --color-1: #021024;
+    --color-2: #052659;
+    --color-3: #5483b3;
+    --color-4: #7da0ca;
+    --color-5: #c1e8ff;
+    --white: #ffffff;
+    --error: #ff4d4d;
+    --accent-light: #c1e8ff;
+    --bg-gradient: linear-gradient(135deg, #e2e5f0 0%, #d4daf0 50%, #cbd2eb 100%);
+    --bg-blobs:
+        radial-gradient(circle at 80% 20%, rgba(255, 255, 255, 0.4) 0%, transparent 40%),
+        radial-gradient(circle at 20% 60%, rgba(200, 207, 235, 0.6) 0%, transparent 50%),
+        radial-gradient(circle at 70% 80%, rgba(218, 224, 245, 0.5) 0%, transparent 45%);
+    --bg-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' viewBox='0 0 320 320'%3E%3Cdefs%3E%3Csymbol id='ic-book' viewBox='0 0 90 70'%3E%3Crect x='8' y='9' width='74' height='52' rx='4'/%3E%3Cpath d='M45,9 L45,61'/%3E%3Cpath d='M17,22 L36,22'/%3E%3Cpath d='M17,32 L34,32'/%3E%3Cpath d='M17,42 L32,42'/%3E%3Cpath d='M54,22 L73,22'/%3E%3Cpath d='M56,32 L73,32'/%3E%3Cpath d='M58,42 L73,42'/%3E%3C/symbol%3E%3Csymbol id='ic-pencil' viewBox='0 0 40 100'%3E%3Crect x='15' y='26' width='10' height='58'/%3E%3Cpath d='M15,26 L20,8 L25,26 Z'/%3E%3Cpath d='M14,84 L26,84'/%3E%3Crect x='14' y='84' width='12' height='11' rx='2'/%3E%3C/symbol%3E%3Csymbol id='ic-cap' viewBox='0 0 100 70'%3E%3Cpath d='M6,26 L50,10 L94,26 L50,42 Z'/%3E%3Cpath d='M27,29 Q27,52 50,56 Q73,52 73,29'/%3E%3Cpath d='M84,23 L91,52'/%3E%3Ccircle cx='91' cy='57' r='4'/%3E%3C/symbol%3E%3Csymbol id='ic-clock' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='56' r='34'/%3E%3Cpath d='M50,56 L50,36'/%3E%3Cpath d='M50,56 L66,62'/%3E%3Cpath d='M28,24 L16,10'/%3E%3Ccircle cx='15' cy='8' r='5'/%3E%3Cpath d='M72,24 L84,10'/%3E%3Ccircle cx='85' cy='8' r='5'/%3E%3Cpath d='M38,90 L34,98'/%3E%3Cpath d='M62,90 L66,98'/%3E%3C/symbol%3E%3Csymbol id='ic-ruler' viewBox='0 0 100 40'%3E%3Crect x='4' y='12' width='92' height='18' rx='2'/%3E%3Cpath d='M14,12 L14,20'/%3E%3Cpath d='M24,12 L24,17'/%3E%3Cpath d='M34,12 L34,20'/%3E%3Cpath d='M44,12 L44,17'/%3E%3Cpath d='M54,12 L54,20'/%3E%3Cpath d='M64,12 L64,17'/%3E%3Cpath d='M74,12 L74,20'/%3E%3Cpath d='M84,12 L84,17'/%3E%3C/symbol%3E%3C/defs%3E%3Cg fill='none' stroke='%235483b3' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cuse href='%23ic-clock' x='167.3' y='13.5' width='37' height='37' opacity='0.29' transform='rotate(11 185.8 32.0)'/%3E%3Cuse href='%23ic-pencil' x='262.0' y='247.3' width='39' height='39' opacity='0.18' transform='rotate(-20 281.5 266.8)'/%3E%3Cuse href='%23ic-book' x='194.0' y='107.3' width='43' height='43' opacity='0.41' transform='rotate(14 215.5 128.8)'/%3E%3Cuse href='%23ic-ruler' x='1.5' y='35.7' width='39' height='39' opacity='0.29' transform='rotate(23 21.0 55.2)'/%3E%3Cuse href='%23ic-ruler' x='321.5' y='35.7' width='39' height='39' opacity='0.29' transform='rotate(23 341.0 55.2)'/%3E%3Cuse href='%23ic-cap' x='194.2' y='240.4' width='43' height='43' opacity='0.41' transform='rotate(-19 215.7 261.9)'/%3E%3Cuse href='%23ic-book' x='92.3' y='180.3' width='42' height='42' opacity='0.41' transform='rotate(24 113.3 201.3)'/%3E%3Cuse href='%23ic-cap' x='200.5' y='181.9' width='39' height='39' opacity='0.34' transform='rotate(12 220.0 201.4)'/%3E%3Cuse href='%23ic-pencil' x='275.6' y='160.2' width='36' height='36' opacity='0.34' transform='rotate(-21 293.6 178.2)'/%3E%3Cuse href='%23ic-ruler' x='271.7' y='97.0' width='40' height='40' opacity='0.41' transform='rotate(8 291.7 117.0)'/%3E%3Cuse href='%23ic-clock' x='20.2' y='110.1' width='37' height='37' opacity='0.29' transform='rotate(-15 38.7 128.6)'/%3E%3Cuse href='%23ic-ruler' x='82.4' y='21.2' width='36' height='36' opacity='0.18' transform='rotate(20 100.4 39.2)'/%3E%3Cuse href='%23ic-book' x='6.8' y='266.0' width='43' height='43' opacity='0.34' transform='rotate(-17 28.3 287.5)'/%3E%3Cuse href='%23ic-book' x='326.8' y='266.0' width='43' height='43' opacity='0.34' transform='rotate(-17 348.3 287.5)'/%3E%3Cuse href='%23ic-clock' x='122.3' y='243.2' width='38' height='38' opacity='0.29' transform='rotate(-9 141.3 262.2)'/%3E%3Cuse href='%23ic-pencil' x='248.0' y='36.1' width='38' height='38' opacity='0.23' transform='rotate(-14 267.0 55.1)'/%3E%3Cuse href='%23ic-cap' x='79.2' y='121.0' width='39' height='39' opacity='0.41' transform='rotate(18 98.7 140.5)'/%3E%3Cuse href='%23ic-clock' x='22.9' y='195.8' width='43' height='43' opacity='0.34' transform='rotate(15 44.4 217.3)'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+[data-theme="dark"] {
+    --bg-color: #0a1128;
+    --white: #101c30;
+    --color-1: #e9eff7;
+    --color-2: #3f7ab8;
+    --color-5: #16233a;
+    --bg-gradient: linear-gradient(135deg, #0a1128 0%, #10193a 50%, #16233a 100%);
+    --bg-blobs:
+        radial-gradient(circle at 80% 20%, rgba(63, 122, 184, 0.18) 0%, transparent 40%),
+        radial-gradient(circle at 20% 60%, rgba(22, 35, 58, 0.75) 0%, transparent 50%),
+        radial-gradient(circle at 70% 80%, rgba(16, 28, 48, 0.6) 0%, transparent 45%);
+    --bg-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' viewBox='0 0 320 320'%3E%3Cdefs%3E%3Csymbol id='ic-book' viewBox='0 0 90 70'%3E%3Crect x='8' y='9' width='74' height='52' rx='4'/%3E%3Cpath d='M45,9 L45,61'/%3E%3Cpath d='M17,22 L36,22'/%3E%3Cpath d='M17,32 L34,32'/%3E%3Cpath d='M17,42 L32,42'/%3E%3Cpath d='M54,22 L73,22'/%3E%3Cpath d='M56,32 L73,32'/%3E%3Cpath d='M58,42 L73,42'/%3E%3C/symbol%3E%3Csymbol id='ic-pencil' viewBox='0 0 40 100'%3E%3Crect x='15' y='26' width='10' height='58'/%3E%3Cpath d='M15,26 L20,8 L25,26 Z'/%3E%3Cpath d='M14,84 L26,84'/%3E%3Crect x='14' y='84' width='12' height='11' rx='2'/%3E%3C/symbol%3E%3Csymbol id='ic-cap' viewBox='0 0 100 70'%3E%3Cpath d='M6,26 L50,10 L94,26 L50,42 Z'/%3E%3Cpath d='M27,29 Q27,52 50,56 Q73,52 73,29'/%3E%3Cpath d='M84,23 L91,52'/%3E%3Ccircle cx='91' cy='57' r='4'/%3E%3C/symbol%3E%3Csymbol id='ic-clock' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='56' r='34'/%3E%3Cpath d='M50,56 L50,36'/%3E%3Cpath d='M50,56 L66,62'/%3E%3Cpath d='M28,24 L16,10'/%3E%3Ccircle cx='15' cy='8' r='5'/%3E%3Cpath d='M72,24 L84,10'/%3E%3Ccircle cx='85' cy='8' r='5'/%3E%3Cpath d='M38,90 L34,98'/%3E%3Cpath d='M62,90 L66,98'/%3E%3C/symbol%3E%3Csymbol id='ic-ruler' viewBox='0 0 100 40'%3E%3Crect x='4' y='12' width='92' height='18' rx='2'/%3E%3Cpath d='M14,12 L14,20'/%3E%3Cpath d='M24,12 L24,17'/%3E%3Cpath d='M34,12 L34,20'/%3E%3Cpath d='M44,12 L44,17'/%3E%3Cpath d='M54,12 L54,20'/%3E%3Cpath d='M64,12 L64,17'/%3E%3Cpath d='M74,12 L74,20'/%3E%3Cpath d='M84,12 L84,17'/%3E%3C/symbol%3E%3C/defs%3E%3Cg fill='none' stroke='%238fb4e8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cuse href='%23ic-clock' x='167.3' y='13.5' width='37' height='37' opacity='0.29' transform='rotate(11 185.8 32.0)'/%3E%3Cuse href='%23ic-pencil' x='262.0' y='247.3' width='39' height='39' opacity='0.18' transform='rotate(-20 281.5 266.8)'/%3E%3Cuse href='%23ic-book' x='194.0' y='107.3' width='43' height='43' opacity='0.41' transform='rotate(14 215.5 128.8)'/%3E%3Cuse href='%23ic-ruler' x='1.5' y='35.7' width='39' height='39' opacity='0.29' transform='rotate(23 21.0 55.2)'/%3E%3Cuse href='%23ic-ruler' x='321.5' y='35.7' width='39' height='39' opacity='0.29' transform='rotate(23 341.0 55.2)'/%3E%3Cuse href='%23ic-cap' x='194.2' y='240.4' width='43' height='43' opacity='0.41' transform='rotate(-19 215.7 261.9)'/%3E%3Cuse href='%23ic-book' x='92.3' y='180.3' width='42' height='42' opacity='0.41' transform='rotate(24 113.3 201.3)'/%3E%3Cuse href='%23ic-cap' x='200.5' y='181.9' width='39' height='39' opacity='0.34' transform='rotate(12 220.0 201.4)'/%3E%3Cuse href='%23ic-pencil' x='275.6' y='160.2' width='36' height='36' opacity='0.34' transform='rotate(-21 293.6 178.2)'/%3E%3Cuse href='%23ic-ruler' x='271.7' y='97.0' width='40' height='40' opacity='0.41' transform='rotate(8 291.7 117.0)'/%3E%3Cuse href='%23ic-clock' x='20.2' y='110.1' width='37' height='37' opacity='0.29' transform='rotate(-15 38.7 128.6)'/%3E%3Cuse href='%23ic-ruler' x='82.4' y='21.2' width='36' height='36' opacity='0.18' transform='rotate(20 100.4 39.2)'/%3E%3Cuse href='%23ic-book' x='6.8' y='266.0' width='43' height='43' opacity='0.34' transform='rotate(-17 28.3 287.5)'/%3E%3Cuse href='%23ic-book' x='326.8' y='266.0' width='43' height='43' opacity='0.34' transform='rotate(-17 348.3 287.5)'/%3E%3Cuse href='%23ic-clock' x='122.3' y='243.2' width='38' height='38' opacity='0.29' transform='rotate(-9 141.3 262.2)'/%3E%3Cuse href='%23ic-pencil' x='248.0' y='36.1' width='38' height='38' opacity='0.23' transform='rotate(-14 267.0 55.1)'/%3E%3Cuse href='%23ic-cap' x='79.2' y='121.0' width='39' height='39' opacity='0.41' transform='rotate(18 98.7 140.5)'/%3E%3Cuse href='%23ic-clock' x='22.9' y='195.8' width='43' height='43' opacity='0.34' transform='rotate(15 44.4 217.3)'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+[data-theme="dark"] .input-group input {
+    background: var(--white);
+    border-color: #24334d;
+    color: var(--color-1);
+}
+
+[data-theme="dark"] .btn-login:hover {
+    background: #2a5686;
+}
+
+body { 
+    background-color: var(--bg-color);
+    background-image: var(--bg-pattern), var(--bg-blobs), var(--bg-gradient);
+    background-attachment: fixed, fixed, fixed;
+    background-size: 225px 225px, cover, cover;
+    background-repeat: repeat, no-repeat, no-repeat;
+    background-position: 0 0, center, center;
+    color: var(--color-1); 
+    min-height: 100vh; 
+    display: flex; 
+    justify-content: center; 
+    align-items: center;
+    padding: 24px 20px;
+    transition: background-color 0.4s ease, color 0.4s ease, background-image 0.4s ease;
+    zoom: 0.88;
+}
+
+.theme-toggle-btn {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--white);
+    border: 1px solid var(--color-4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 100;
+    box-shadow: 0 4px 15px rgba(5, 38, 89, 0.15);
+    transition: background 0.3s ease, transform 0.15s ease;
+}
+
+.theme-toggle-btn:active {
+    transform: scale(0.9);
+}
+
+.theme-toggle-btn svg {
+    width: 20px;
+    height: 20px;
+    stroke: var(--color-2);
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.theme-toggle-btn .icon-moon { display: none; }
+[data-theme="dark"] .theme-toggle-btn .icon-sun { display: none; }
+[data-theme="dark"] .theme-toggle-btn .icon-moon { display: block; }
+        
+.login-wrapper {
+    width: 100%;
+    max-width: 360px;
+    animation: fadeIn 0.8s ease-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.glass-card { 
+    background: var(--white); 
+    border-radius: 18px; 
+    padding: 36px 28px; 
+    text-align: center; 
+    box-shadow: 
+        0 0 0 1px rgba(5, 38, 89, 0.04),
+        0 2px 8px rgba(0, 0, 0, 0.08),
+        0 8px 24px rgba(5, 38, 89, 0.12),
+        0 24px 56px rgba(5, 38, 89, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    position: relative;
+}
+    
+.logo-profile {
+    width: 65px;
+    height: 65px;
+    margin: 0 auto 14px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden; 
+}
+
+.logo-profile img {
+    width: 120%;
+    height: 120%;
+    object-fit: contain;
+    transform: translateX(0.6px);
+}
+
+.title {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--color-2);
+    letter-spacing: -1px;
+    line-height: 1.2;
+}
+    
+.subtitle {
+    font-size: 13px;
+    color: var(--color-3);
+    margin-bottom: 24px;
+    font-weight: 500;
+}
+
+.input-group {
+    margin-bottom: 12px;
+    text-align: left;
+    position: relative;
+}
+
+.input-group label {
+    display: block;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--color-2);
+    margin-bottom: 6px;
+    margin-left: 5px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.input-group input {
+    width: 100%;
+    background: #f8fbfc;
+    border: 2px solid #e1e8ef;
+    padding: 12px 16px;
+    border-radius: 12px;
+    color: var(--color-1);
+    font-weight: 600;
+    font-size: 13px;
+    outline: none;
+    transition: all 0.3s ease;
+}
+
+.input-group input:focus {
+    border-color: var(--color-3);
+    background: var(--white);
+    box-shadow: 0 8px 20px rgba(84, 131, 179, 0.15);
+}
+
+.pass-wrapper { 
+    position: relative; 
+    display: flex; 
+    align-items: center; 
+}
+
+.toggle-pass {
+    position: absolute;
+    right: 20px;
+    cursor: pointer;
+    color: var(--color-3);
+    display: flex;
+    align-items: center;
+}
+
+.toggle-pass svg { 
+    width: 20px; 
+    height: 20px; 
+    stroke: currentColor; 
+    fill: none; 
+    stroke-width: 2; 
+}
+
+.btn-login {
+    width: 100%;
+    background: var(--color-2);
+    color: var(--accent-light);
+    border: none;
+    padding: 14px;
+    border-radius: 12px;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    margin-top: 8px;
+    box-shadow: 0 8px 16px rgba(5, 38, 89, 0.2);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.btn-login:hover {
+    background: var(--color-1);
+    transform: translateY(-2px);
+}
+
+.error-msg {
+    color: var(--error);
+    font-size: 12px;
+    font-weight: 600;
+    margin-top: 5px; 
+    margin-left: 5px;
+    display: none;
+    animation: fadeInMsg 0.3s ease;
+}
+
+@keyframes fadeInMsg {
+    from { 
+        opacity: 0; 
+        transform: translateY(-5px); 
+    }
+    to { 
+        opacity: 1; 
+        transform: translateY(0); 
+    }
+}
+
+.footer-text {
+    margin-top: 20px;
+    font-size: 11px;
+    color: var(--color-4);
+    font-weight: 500;
+}
+
+/* SweetAlert2 Custom */
+.swal-custom-popup {
+    border-radius: 18px !important;
+    padding: 28px 24px !important;
+    box-shadow: 0 20px 60px rgba(5, 38, 89, 0.18) !important;
+    border: 1.5px solid #e1e8ef !important;
+    font-family: 'Poppins', sans-serif !important;
+    max-width: 320px !important;
+}
+
+.swal-custom-title {
+    font-size: 17px !important;
+    font-weight: 700 !important;
+    color: #052659 !important;
+    letter-spacing: -0.3px !important;
+}
+
+.swal-custom-btn {
+    border-radius: 10px !important;
+    font-weight: 700 !important;
+    font-size: 13px !important;
+    padding: 10px 28px !important;
+    letter-spacing: 0.5px !important;
+    text-transform: uppercase !important;
+    box-shadow: 0 6px 16px rgba(5, 38, 89, 0.2) !important;
+    transition: all 0.2s ease !important;
+}
+
+</style>
+<script>
+    (function () {
+        var saved = localStorage.getItem('skuyTheme');
+        var theme = saved || 'light'; // default TERANG. Gelap cuma kalau user milih sendiri lewat tombol tema (gak ikut setelan sistem HP)
+        document.documentElement.setAttribute('data-theme', theme);
+    })();
+    function toggleTheme() {
+        var current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+        var next = current === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('skuyTheme', next);
+    }
+</script>
+</head>
+<body>
+<button class="theme-toggle-btn" onclick="toggleTheme()" aria-label="Ganti tema terang/gelap">
+    <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+    <svg class="icon-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"></path></svg>
+</button>
+<div class="login-wrapper">
+  <div class="glass-card">
+    <div class="logo-profile">
+        <img src="https://i.ibb.co.com/fzd4fjVb/1000234613-removebg-preview.png" alt="SkuyJadwal Logo">
+    </div>
+        <div class="title">Selamat Datang</div>
+        <div class="subtitle">Masuk untuk melihat jadwal harianmu.</div>
+        
+<div class="input-group">
+    <label>Email</label>
+    <input type="text" id="username" placeholder="Contoh: 12345@smkn2sragen.sch.id" autocomplete="off">
+</div>
+
+<div class="input-group">
+    <label>Password</label>
+    <div class="pass-wrapper">
+        <input type="password" id="password" placeholder="Masukkan password...">
+        <div class="toggle-pass" id="eyeBtn" onclick="togglePassword()">
+            <svg id="eyeIcon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+        </div>
+    </div>
+    <div class="error-msg" id="errorBox">Email yang Anda masukkan tidak terdaftar. Silakan coba lagi.</div>
+</div>
+        
+        <button class="btn-login" id="loginBtn" onclick="handleLogin()">Akses Jadwal</button>
+
+        <div class="footer-text">
+            &copy; <span id="footerYear">2026</span> SkuyJadwal. All rights reserved.
+        </div>
+    </div>
+</div>
+
+<script>
+window.onload = function() {
+    document.getElementById('footerYear').textContent = new Date().getFullYear();
+    if (localStorage.getItem('isLoggedIn') === 'true') {
+        window.location.href = './index.html';
+    }
+};
+
+function togglePassword() {
+    const passInput = document.getElementById('password');
+    const eyeIcon = document.getElementById('eyeIcon');
+    if (passInput.type === 'password') {
+        passInput.type = 'text';
+        eyeIcon.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>';
+    } else {
+        passInput.type = 'password';
+        eyeIcon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>';
+    }
+}
+
+function handleLogin() {
+    const email = document.getElementById('username').value.toLowerCase();
+    const errorBox = document.getElementById('errorBox');
+    errorBox.style.display = 'none';
+
+    if (!email.endsWith("@smkn2sragen.sch.id")) {
+        Swal.fire({
+            title: 'Akses Ditolak!',
+            text: 'Mohon gunakan email sekolah!',
+            icon: 'error',
+            confirmButtonText: 'Oke, Mengerti',
+            confirmButtonColor: '#052659',
+            background: '#ffffff',
+            color: '#021024',
+            customClass: {
+                popup: 'swal-custom-popup',
+                title: 'swal-custom-title',
+                confirmButton: 'swal-custom-btn'
+            },
+            showClass: {
+                popup: 'animate__animated animate__fadeInDown animate__faster'
+            },
+            hideClass: {
+                popup: 'animate__animated animate__fadeOutUp animate__faster'
+            }
+        });
+        return;
+    }
+
+    if (email === "admin@smkn2sragen.sch.id") {
+        localStorage.setItem('role', 'admin');
+        localStorage.setItem('userKelas', 'ADMIN');
+        localStorage.setItem('isLoggedIn', 'true');
+        window.location.href = './index.html';
+        return;
+    }
+
+    if (email.startsWith('sek')) {
+        let rawKelas = email.replace('sek', '').split('@')[0];
+        let parts = rawKelas.match(/[a-z]+|\d+/gi);
+        let kelasFix = parts ? parts.join(' ').toUpperCase() : rawKelas.toUpperCase();
+
+        localStorage.setItem('role', 'sekretaris');
+        localStorage.setItem('userKelas', kelasFix);
+        localStorage.setItem('isLoggedIn', 'true');
+        window.location.href = './index.html';
+        return;
+    }
+    const idStr = email.split('@')[0];
+    const id = parseInt(idStr);
+    let kelas = "";
+
+    if (id >= 12075 && id <= 12110) kelas = "TKP 1";
+    else if (id >= 12111 && id <= 12145) kelas = "TKP 2";
+    else if (id >= 12146 && id <= 12181) kelas = "DPIB 1";
+    else if (id >= 12182 && id <= 12217) kelas = "DPIB 2";
+    else if (id >= 12218 && id <= 12253) kelas = "TP 1";
+    else if (id >= 12254 && id <= 12289) kelas = "TP 2";
+    else if (id >= 12290 && id <= 12324) kelas = "TP 3";
+    else if (id >= 12325 && id <= 12359) kelas = "TP 4";
+    else if (id >= 12360 && id <= 12395) kelas = "TKR 1";
+    else if (id >= 12396 && id <= 12431) kelas = "TKR 2";
+    else if (id >= 12432 && id <= 12467) kelas = "TKR 3";
+    else if (id >= 12468 && id <= 12503) kelas = "TKR 4";
+    else if (id >= 12504 && id <= 12539) kelas = "TITL 1";
+    else if (id >= 12540 && id <= 12575) kelas = "TITL 2";
+    else if (id >= 12576 && id <= 12611) kelas = "TITL 3";
+    else if (id >= 12612 && id <= 12647) kelas = "TITL 4";
+    else if (id >= 12648 && id <= 12683) kelas = "TKJ 1";
+    else if (id >= 12684 && id <= 12719) kelas = "TKJ 2";
+
+    if (kelas !== "") {
+        localStorage.setItem('userKelas', kelas);
+        localStorage.setItem('role', 'user');
+        localStorage.setItem('isLoggedIn', 'true');
+        window.location.href = './index.html';
+    } else {
+        errorBox.style.display = 'block';
+        errorBox.innerText = "Email yang Anda masukkan tidak terdaftar. Silakan coba lagi.";
+    }
+}
+
+(function normalizeFontSize() {
+    var TARGET = 7.5;
+    function applyFix() {
+        var probe = document.createElement('div');
+        probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;width:100px;font-size:10px;line-height:1;';
+        document.documentElement.appendChild(probe);
+        var actual = parseFloat(window.getComputedStyle(probe).fontSize);
+        document.documentElement.removeChild(probe);
+        var ratio = TARGET / actual;
+        document.documentElement.style.setProperty('font-size', (ratio * 10) + 'px', 'important');
+    }
+    applyFix();
+    window.addEventListener('resize', applyFix);
+    window.addEventListener('orientationchange', applyFix);
+})();
+</script>
+</body>
+</html>
