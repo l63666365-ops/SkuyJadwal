@@ -1,7 +1,7 @@
 {
   "id": "./",
   "name": "SkuyJadwal",
-  "short_name": "Skuy",
+  "short_name": "SkuyJadwal",
   "description": "Jadwal pelajaran dan daftar tugas kelas, selalu siap di HP.",
   "lang": "id",
   "dir": "ltr",
@@ -11,10 +11,28 @@
   "orientation": "portrait",
   "background_color": "#e2e5f0",
   "theme_color": "#e2e5f0",
-  "categories": ["education", "productivity"],
+  "categories": [
+    "education",
+    "productivity"
+  ],
   "icons": [
-    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
