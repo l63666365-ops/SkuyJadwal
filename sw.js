@@ -1,5 +1,5 @@
-// SkuyJadwal Service Worker v13 - nama app SkuyJadwal + badge notif (siluet buku) di semua notifikasi
-const CACHE_VERSION = 'skuy-v33';
+// SkuyJadwal Service Worker v14 - ikon kecil notif balik ke lonceng bawaan Android (tanpa badge custom)
+const CACHE_VERSION = 'skuy-v34';
 const CACHE_NAME = CACHE_VERSION;
 const FONT_CACHE = 'skuy-fonts-v1';
 const IMAGE_CACHE = 'skuy-images-v1';
@@ -17,8 +17,7 @@ const PWA_ASSETS = [
     './icon-192.png',
     './icon-512.png',
     './icon-maskable-512.png',
-    './apple-touch-icon.png',
-    './badge-96.png'
+    './apple-touch-icon.png'
 ];
 
 const OFFLINE_HTML = `<!DOCTYPE html>
@@ -586,7 +585,7 @@ function tickNotif() {
     lastNotifBody = body;
     self.registration.showNotification(title, {
         body, tag: NOTIF_TAG, renotify: true, silent: true,
-        icon: './icon-192.png', badge: './badge-96.png',
+        icon: './icon-192.png',
         requireInteraction: false, data: { url: './index.html' }
     }).catch(() => {});
 }
