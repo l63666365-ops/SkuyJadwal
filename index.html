@@ -8430,6 +8430,15 @@
                         serviceWorkerParam: { scope: base + 'onesignal/' }
                     });
 
+                    // Paksa HP mengecek versi terbaru worker OneSignal. Halaman utama bukan bagian dari
+                    // scope onesignal/, jadi tanpa ini Chrome baru ngecek paling cepat sehari sekali
+                    // (itu yang bikin kode "tutup notif tugas yang dihapus" telat nyampe ke HP).
+                    // Kalau gak ada perubahan, update() gak ngapa-ngapain.
+                    try {
+                        var regOS = await navigator.serviceWorker.getRegistration(base + 'onesignal/');
+                        if (regOS) regOS.update().catch(function () { });
+                    } catch (e) { }
+
                     // Tandai perangkat ini: kelas apa & role apa. Dipakai buat ngirim notif per kelas.
                     var role = localStorage.getItem('role') || 'user';
                     var kelasRaw = role === 'admin' ? 'ADMIN' : (localStorage.getItem('userKelas') || '');
