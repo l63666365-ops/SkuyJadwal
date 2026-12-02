@@ -6883,6 +6883,48 @@
                 }
             }
 
+            // ===== NOTIF TUGAS PRIBADI (siswa biasa) =====
+            // Tugas siswa biasa cuma disimpan di HP-nya sendiri, jadi notifnya juga cuma muncul di
+            // HP itu (beda dengan tugas sekretaris yang dikirim ke satu kelas lewat push Worker).
+            //   baru  -> notif muncul
+            //   ubah  -> notif yang SUDAH tampil diganti isinya (kalau udah digeser/dihapus, gak muncul lagi)
+            //   hapus -> notif yang masih tampil ikut dihilangkan
+            // Tiap tugas punya tag tetap, jadi notif yang sama saling menggantikan, bukan numpuk.
+            function tagTugasLokal(t) {
+                return 'tugas-pribadi-' + (t.nid || ('ts' + t.timestamp));
+            }
+
+            function notifTugasLokal(aksi, t) {
+                try {
+                    if (!t || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+                    if (localStorage.getItem('notifEnabled') === 'false') return;
+                    if (!('serviceWorker' in navigator)) return;
+                    const tag = tagTugasLokal(t);
+                    navigator.serviceWorker.ready.then(async reg => {
+                        const tampil = await reg.getNotifications({ tag });
+                        if (aksi === 'hapus') {
+                            tampil.forEach(n => n.close());
+                            return;
+                        }
+                        if (aksi === 'ubah' && tampil.length === 0) return;
+                        const kelas = (localStorage.getItem('userKelas') || '').trim();
+                        const teks = String(t.text || '').replace(/\*/g, '').replace(/\s+/g, ' ').trim();
+                        const adaFile = Array.isArray(t.images) && t.images.length > 0;
+                        const isi = teks
+                            ? (teks.length > 140 ? teks.slice(0, 139).trimEnd() + '…' : teks)
+                            : (adaFile ? 'Ada lampiran.' : 'Tugas baru.');
+                        const judul = '📝 Tugas pribadi' + (kelas ? ' • ' + kelas : '');   // sama untuk baru & ubah, cuma isinya yang berganti
+                        await reg.showNotification(judul, {
+                            body: isi,
+                            icon: './icon-192.png',
+                            tag,
+                            silent: aksi === 'ubah',   // diganti diam-diam, gak bunyi lagi
+                            data: { url: './index.html' }
+                        });
+                    }).catch(() => { });
+                } catch (e) { /* notif gagal gak boleh ganggu simpan tugas */ }
+            }
+
             async function addTask() {
                 const input = document.getElementById('taskInput');
                 const role = localStorage.getItem('role');
@@ -6931,9 +6973,13 @@
                             body: JSON.stringify(newTask)
                         });
                     } else {
+                        // nid = pengenal tetap tugas ini (timestamp bisa diedit user, jadi gak cocok
+                        // dipakai sebagai pengenal). Dipakai buat nyambungin tugas <-> notifnya.
+                        newTask.nid = 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
                         let tasks = JSON.parse(localStorage.getItem('mySchoolTasks')) || [];
                         tasks.unshift(newTask);
                         localStorage.setItem('mySchoolTasks', JSON.stringify(tasks));
+                        notifTugasLokal('baru', newTask);
                     }
                     input.value = "";
                     input.style.height = '';
@@ -7023,6 +7069,18 @@
 
                 scheduleUndoableDelete(id, label, async () => {
                     const userKelas = (localStorage.getItem('userKelas') || 'UMUM').trim();
+                    // Catatan "tugas ini dihapus" buat Worker, supaya notif tugas ini di HP satu kelas
+                    // ikut diganti jadi "Tugas dihapus". Ditulis TERPISAH & sebelum DELETE, dan kalau
+                    // gagal gak boleh menghalangi penghapusan tugasnya.
+                    try {
+                        const dbRoot = firebaseTugasURL.replace(/\/tugas_cloud\/?$/, '');
+                        await fetch(`${dbRoot}/tugas_hapus/${id}.json`, {
+                            method: 'PUT',
+                            body: JSON.stringify({ kelas: userKelas, text: label.slice(0, 120), t: Date.now() })
+                        });
+                    } catch (err) {
+                        console.warn('Catatan hapus gagal ditulis', err);
+                    }
                     try {
                         await fetch(`${firebaseTugasURL}/${userKelas}/${id}.json`, { method: 'DELETE' });
                     } catch (err) {
@@ -7059,6 +7117,7 @@
                     if (idxNow !== -1) {
                         tasks.splice(idxNow, 1);
                         localStorage.setItem('mySchoolTasks', JSON.stringify(tasks));
+                        notifTugasLokal('hapus', targetTask); // notif yang masih tampil ikut hilang
                     }
                 });
 
@@ -7415,9 +7474,11 @@
 
                     if (editingTaskIsCloud) {
                         const userKelas = (localStorage.getItem("userKelas") || "UMUM").trim();
+                        // updatedAt = tanda "baru diedit" buat Worker, supaya notif tugas ini di HP
+                        // satu kelas ikut berubah. Cuma diisi saat EDIT (centang & geser urutan tidak).
                         await fetch(`${firebaseTugasURL}/${userKelas}/${editingTaskId}.json`, {
                             method: 'PATCH',
-                            body: JSON.stringify(updatedTask)
+                            body: JSON.stringify({ ...updatedTask, updatedAt: Date.now() })
                         });
                     } else {
                         let tasks = JSON.parse(localStorage.getItem('mySchoolTasks')) || [];
@@ -7425,8 +7486,12 @@
                             ? parseInt(editingTaskId.replace('local-', ''), 10)
                             : parseInt(editingTaskId, 10);
                         if (tasks[actualIndex]) {
-                            tasks[actualIndex] = { ...tasks[actualIndex], ...updatedTask };
+                            const lama = tasks[actualIndex];
+                            // Kunci pengenal notif SEBELUM timestamp ikut berubah, biar notif lamanya ketemu
+                            const nid = lama.nid || ('ts' + lama.timestamp);
+                            tasks[actualIndex] = { ...lama, ...updatedTask, nid };
                             localStorage.setItem('mySchoolTasks', JSON.stringify(tasks));
+                            notifTugasLokal('ubah', tasks[actualIndex]);
                         }
                     }
 
