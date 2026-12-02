@@ -1,5 +1,5 @@
-// SkuyJadwal Service Worker v14 - ikon kecil notif balik ke lonceng bawaan Android (tanpa badge custom)
-const CACHE_VERSION = 'skuy-v34';
+// SkuyJadwal Service Worker v15 - mode gelap dihapus dari halaman offline, skala teks 0.92
+const CACHE_VERSION = 'skuy-v35';
 const CACHE_NAME = CACHE_VERSION;
 const FONT_CACHE = 'skuy-fonts-v1';
 const IMAGE_CACHE = 'skuy-images-v1';
@@ -29,10 +29,8 @@ const OFFLINE_HTML = `<!DOCTYPE html>
 <title>Offline – SkuyJadwal</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap');
-:root{--c1:#021024;--c2:#052659;--c3:#5483b3;--c4:#7da0ca;--c5:#c1e8ff;--cbg:#e2e5f0;--ccard:#fff;--caccent:#c1e8ff;--bg-gradient:linear-gradient(135deg, #e2e5f0 0%, #d4daf0 50%, #cbd2eb 100%);--bg-blobs:radial-gradient(circle at 80% 20%, rgba(255,255,255,0.4) 0%, transparent 40%),radial-gradient(circle at 20% 60%, rgba(200,207,235,0.6) 0%, transparent 50%),radial-gradient(circle at 70% 80%, rgba(218,224,245,0.5) 0%, transparent 45%);--bg-pattern:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' viewBox='0 0 320 320'%3E%3Cdefs%3E%3Csymbol id='ic-book' viewBox='0 0 90 70'%3E%3Crect x='8' y='9' width='74' height='52' rx='4'/%3E%3Cpath d='M45,9 L45,61'/%3E%3Cpath d='M17,22 L36,22'/%3E%3Cpath d='M17,32 L34,32'/%3E%3Cpath d='M17,42 L32,42'/%3E%3Cpath d='M54,22 L73,22'/%3E%3Cpath d='M56,32 L73,32'/%3E%3Cpath d='M58,42 L73,42'/%3E%3C/symbol%3E%3Csymbol id='ic-pencil' viewBox='0 0 40 100'%3E%3Crect x='15' y='26' width='10' height='58'/%3E%3Cpath d='M15,26 L20,8 L25,26 Z'/%3E%3Cpath d='M14,84 L26,84'/%3E%3Crect x='14' y='84' width='12' height='11' rx='2'/%3E%3C/symbol%3E%3Csymbol id='ic-cap' viewBox='0 0 100 70'%3E%3Cpath d='M6,26 L50,10 L94,26 L50,42 Z'/%3E%3Cpath d='M27,29 Q27,52 50,56 Q73,52 73,29'/%3E%3Cpath d='M84,23 L91,52'/%3E%3Ccircle cx='91' cy='57' r='4'/%3E%3C/symbol%3E%3Csymbol id='ic-clock' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='56' r='34'/%3E%3Cpath d='M50,56 L50,36'/%3E%3Cpath d='M50,56 L66,62'/%3E%3Cpath d='M28,24 L16,10'/%3E%3Ccircle cx='15' cy='8' r='5'/%3E%3Cpath d='M72,24 L84,10'/%3E%3Ccircle cx='85' cy='8' r='5'/%3E%3Cpath d='M38,90 L34,98'/%3E%3Cpath d='M62,90 L66,98'/%3E%3C/symbol%3E%3Csymbol id='ic-ruler' viewBox='0 0 100 40'%3E%3Crect x='4' y='12' width='92' height='18' rx='2'/%3E%3Cpath d='M14,12 L14,20'/%3E%3Cpath d='M24,12 L24,17'/%3E%3Cpath d='M34,12 L34,20'/%3E%3Cpath d='M44,12 L44,17'/%3E%3Cpath d='M54,12 L54,20'/%3E%3Cpath d='M64,12 L64,17'/%3E%3Cpath d='M74,12 L74,20'/%3E%3Cpath d='M84,12 L84,17'/%3E%3C/symbol%3E%3C/defs%3E%3Cg fill='none' stroke='%235483b3' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cuse href='%23ic-clock' x='167.3' y='13.5' width='37' height='37' opacity='0.29' transform='rotate(11 185.8 32.0)'/%3E%3Cuse href='%23ic-pencil' x='262.0' y='247.3' width='39' height='39' opacity='0.18' transform='rotate(-20 281.5 266.8)'/%3E%3Cuse href='%23ic-book' x='194.0' y='107.3' width='43' height='43' opacity='0.41' transform='rotate(14 215.5 128.8)'/%3E%3Cuse href='%23ic-ruler' x='1.5' y='35.7' width='39' height='39' opacity='0.29' transform='rotate(23 21.0 55.2)'/%3E%3Cuse href='%23ic-ruler' x='321.5' y='35.7' width='39' height='39' opacity='0.29' transform='rotate(23 341.0 55.2)'/%3E%3Cuse href='%23ic-cap' x='194.2' y='240.4' width='43' height='43' opacity='0.41' transform='rotate(-19 215.7 261.9)'/%3E%3Cuse href='%23ic-book' x='92.3' y='180.3' width='42' height='42' opacity='0.41' transform='rotate(24 113.3 201.3)'/%3E%3Cuse href='%23ic-cap' x='200.5' y='181.9' width='39' height='39' opacity='0.34' transform='rotate(12 220.0 201.4)'/%3E%3Cuse href='%23ic-pencil' x='275.6' y='160.2' width='36' height='36' opacity='0.34' transform='rotate(-21 293.6 178.2)'/%3E%3Cuse href='%23ic-ruler' x='271.7' y='97.0' width='40' height='40' opacity='0.41' transform='rotate(8 291.7 117.0)'/%3E%3Cuse href='%23ic-clock' x='20.2' y='110.1' width='37' height='37' opacity='0.29' transform='rotate(-15 38.7 128.6)'/%3E%3Cuse href='%23ic-ruler' x='82.4' y='21.2' width='36' height='36' opacity='0.18' transform='rotate(20 100.4 39.2)'/%3E%3Cuse href='%23ic-book' x='6.8' y='266.0' width='43' height='43' opacity='0.34' transform='rotate(-17 28.3 287.5)'/%3E%3Cuse href='%23ic-book' x='326.8' y='266.0' width='43' height='43' opacity='0.34' transform='rotate(-17 348.3 287.5)'/%3E%3Cuse href='%23ic-clock' x='122.3' y='243.2' width='38' height='38' opacity='0.29' transform='rotate(-9 141.3 262.2)'/%3E%3Cuse href='%23ic-pencil' x='248.0' y='36.1' width='38' height='38' opacity='0.23' transform='rotate(-14 267.0 55.1)'/%3E%3Cuse href='%23ic-cap' x='79.2' y='121.0' width='39' height='39' opacity='0.41' transform='rotate(18 98.7 140.5)'/%3E%3Cuse href='%23ic-clock' x='22.9' y='195.8' width='43' height='43' opacity='0.34' transform='rotate(15 44.4 217.3)'/%3E%3C/g%3E%3C/svg%3E");}
-[data-theme="dark"]{--c1:#e9eff7;--c2:#3f7ab8;--c5:#16233a;--cbg:#0a1128;--ccard:#101c30;--caccent:#c1e8ff;--bg-gradient:linear-gradient(135deg, #0a1128 0%, #10193a 50%, #16233a 100%);--bg-blobs:radial-gradient(circle at 80% 20%, rgba(63,122,184,0.18) 0%, transparent 40%),radial-gradient(circle at 20% 60%, rgba(22,35,58,0.75) 0%, transparent 50%),radial-gradient(circle at 70% 80%, rgba(16,28,48,0.6) 0%, transparent 45%);--bg-pattern:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' viewBox='0 0 320 320'%3E%3Cdefs%3E%3Csymbol id='ic-book' viewBox='0 0 90 70'%3E%3Crect x='8' y='9' width='74' height='52' rx='4'/%3E%3Cpath d='M45,9 L45,61'/%3E%3Cpath d='M17,22 L36,22'/%3E%3Cpath d='M17,32 L34,32'/%3E%3Cpath d='M17,42 L32,42'/%3E%3Cpath d='M54,22 L73,22'/%3E%3Cpath d='M56,32 L73,32'/%3E%3Cpath d='M58,42 L73,42'/%3E%3C/symbol%3E%3Csymbol id='ic-pencil' viewBox='0 0 40 100'%3E%3Crect x='15' y='26' width='10' height='58'/%3E%3Cpath d='M15,26 L20,8 L25,26 Z'/%3E%3Cpath d='M14,84 L26,84'/%3E%3Crect x='14' y='84' width='12' height='11' rx='2'/%3E%3C/symbol%3E%3Csymbol id='ic-cap' viewBox='0 0 100 70'%3E%3Cpath d='M6,26 L50,10 L94,26 L50,42 Z'/%3E%3Cpath d='M27,29 Q27,52 50,56 Q73,52 73,29'/%3E%3Cpath d='M84,23 L91,52'/%3E%3Ccircle cx='91' cy='57' r='4'/%3E%3C/symbol%3E%3Csymbol id='ic-clock' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='56' r='34'/%3E%3Cpath d='M50,56 L50,36'/%3E%3Cpath d='M50,56 L66,62'/%3E%3Cpath d='M28,24 L16,10'/%3E%3Ccircle cx='15' cy='8' r='5'/%3E%3Cpath d='M72,24 L84,10'/%3E%3Ccircle cx='85' cy='8' r='5'/%3E%3Cpath d='M38,90 L34,98'/%3E%3Cpath d='M62,90 L66,98'/%3E%3C/symbol%3E%3Csymbol id='ic-ruler' viewBox='0 0 100 40'%3E%3Crect x='4' y='12' width='92' height='18' rx='2'/%3E%3Cpath d='M14,12 L14,20'/%3E%3Cpath d='M24,12 L24,17'/%3E%3Cpath d='M34,12 L34,20'/%3E%3Cpath d='M44,12 L44,17'/%3E%3Cpath d='M54,12 L54,20'/%3E%3Cpath d='M64,12 L64,17'/%3E%3Cpath d='M74,12 L74,20'/%3E%3Cpath d='M84,12 L84,17'/%3E%3C/symbol%3E%3C/defs%3E%3Cg fill='none' stroke='%238fb4e8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cuse href='%23ic-clock' x='167.3' y='13.5' width='37' height='37' opacity='0.29' transform='rotate(11 185.8 32.0)'/%3E%3Cuse href='%23ic-pencil' x='262.0' y='247.3' width='39' height='39' opacity='0.18' transform='rotate(-20 281.5 266.8)'/%3E%3Cuse href='%23ic-book' x='194.0' y='107.3' width='43' height='43' opacity='0.41' transform='rotate(14 215.5 128.8)'/%3E%3Cuse href='%23ic-ruler' x='1.5' y='35.7' width='39' height='39' opacity='0.29' transform='rotate(23 21.0 55.2)'/%3E%3Cuse href='%23ic-ruler' x='321.5' y='35.7' width='39' height='39' opacity='0.29' transform='rotate(23 341.0 55.2)'/%3E%3Cuse href='%23ic-cap' x='194.2' y='240.4' width='43' height='43' opacity='0.41' transform='rotate(-19 215.7 261.9)'/%3E%3Cuse href='%23ic-book' x='92.3' y='180.3' width='42' height='42' opacity='0.41' transform='rotate(24 113.3 201.3)'/%3E%3Cuse href='%23ic-cap' x='200.5' y='181.9' width='39' height='39' opacity='0.34' transform='rotate(12 220.0 201.4)'/%3E%3Cuse href='%23ic-pencil' x='275.6' y='160.2' width='36' height='36' opacity='0.34' transform='rotate(-21 293.6 178.2)'/%3E%3Cuse href='%23ic-ruler' x='271.7' y='97.0' width='40' height='40' opacity='0.41' transform='rotate(8 291.7 117.0)'/%3E%3Cuse href='%23ic-clock' x='20.2' y='110.1' width='37' height='37' opacity='0.29' transform='rotate(-15 38.7 128.6)'/%3E%3Cuse href='%23ic-ruler' x='82.4' y='21.2' width='36' height='36' opacity='0.18' transform='rotate(20 100.4 39.2)'/%3E%3Cuse href='%23ic-book' x='6.8' y='266.0' width='43' height='43' opacity='0.34' transform='rotate(-17 28.3 287.5)'/%3E%3Cuse href='%23ic-book' x='326.8' y='266.0' width='43' height='43' opacity='0.34' transform='rotate(-17 348.3 287.5)'/%3E%3Cuse href='%23ic-clock' x='122.3' y='243.2' width='38' height='38' opacity='0.29' transform='rotate(-9 141.3 262.2)'/%3E%3Cuse href='%23ic-pencil' x='248.0' y='36.1' width='38' height='38' opacity='0.23' transform='rotate(-14 267.0 55.1)'/%3E%3Cuse href='%23ic-cap' x='79.2' y='121.0' width='39' height='39' opacity='0.41' transform='rotate(18 98.7 140.5)'/%3E%3Cuse href='%23ic-clock' x='22.9' y='195.8' width='43' height='43' opacity='0.34' transform='rotate(15 44.4 217.3)'/%3E%3C/g%3E%3C/svg%3E");}
+:root{--fs:0.92;--c1:#021024;--c2:#052659;--c3:#5483b3;--c4:#7da0ca;--c5:#c1e8ff;--cbg:#e2e5f0;--ccard:#fff;--caccent:#c1e8ff;--bg-gradient:linear-gradient(135deg, #e2e5f0 0%, #d4daf0 50%, #cbd2eb 100%);--bg-blobs:radial-gradient(circle at 80% 20%, rgba(255,255,255,0.4) 0%, transparent 40%),radial-gradient(circle at 20% 60%, rgba(200,207,235,0.6) 0%, transparent 50%),radial-gradient(circle at 70% 80%, rgba(218,224,245,0.5) 0%, transparent 45%);--bg-pattern:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' viewBox='0 0 320 320'%3E%3Cdefs%3E%3Csymbol id='ic-book' viewBox='0 0 90 70'%3E%3Crect x='8' y='9' width='74' height='52' rx='4'/%3E%3Cpath d='M45,9 L45,61'/%3E%3Cpath d='M17,22 L36,22'/%3E%3Cpath d='M17,32 L34,32'/%3E%3Cpath d='M17,42 L32,42'/%3E%3Cpath d='M54,22 L73,22'/%3E%3Cpath d='M56,32 L73,32'/%3E%3Cpath d='M58,42 L73,42'/%3E%3C/symbol%3E%3Csymbol id='ic-pencil' viewBox='0 0 40 100'%3E%3Crect x='15' y='26' width='10' height='58'/%3E%3Cpath d='M15,26 L20,8 L25,26 Z'/%3E%3Cpath d='M14,84 L26,84'/%3E%3Crect x='14' y='84' width='12' height='11' rx='2'/%3E%3C/symbol%3E%3Csymbol id='ic-cap' viewBox='0 0 100 70'%3E%3Cpath d='M6,26 L50,10 L94,26 L50,42 Z'/%3E%3Cpath d='M27,29 Q27,52 50,56 Q73,52 73,29'/%3E%3Cpath d='M84,23 L91,52'/%3E%3Ccircle cx='91' cy='57' r='4'/%3E%3C/symbol%3E%3Csymbol id='ic-clock' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='56' r='34'/%3E%3Cpath d='M50,56 L50,36'/%3E%3Cpath d='M50,56 L66,62'/%3E%3Cpath d='M28,24 L16,10'/%3E%3Ccircle cx='15' cy='8' r='5'/%3E%3Cpath d='M72,24 L84,10'/%3E%3Ccircle cx='85' cy='8' r='5'/%3E%3Cpath d='M38,90 L34,98'/%3E%3Cpath d='M62,90 L66,98'/%3E%3C/symbol%3E%3Csymbol id='ic-ruler' viewBox='0 0 100 40'%3E%3Crect x='4' y='12' width='92' height='18' rx='2'/%3E%3Cpath d='M14,12 L14,20'/%3E%3Cpath d='M24,12 L24,17'/%3E%3Cpath d='M34,12 L34,20'/%3E%3Cpath d='M44,12 L44,17'/%3E%3Cpath d='M54,12 L54,20'/%3E%3Cpath d='M64,12 L64,17'/%3E%3Cpath d='M74,12 L74,20'/%3E%3Cpath d='M84,12 L84,17'/%3E%3C/symbol%3E%3C/defs%3E%3Cg fill='none' stroke='%235483b3' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cuse href='%23ic-clock' x='167.3' y='13.5' width='37' height='37' opacity='0.29' transform='rotate(11 185.8 32.0)'/%3E%3Cuse href='%23ic-pencil' x='262.0' y='247.3' width='39' height='39' opacity='0.18' transform='rotate(-20 281.5 266.8)'/%3E%3Cuse href='%23ic-book' x='194.0' y='107.3' width='43' height='43' opacity='0.41' transform='rotate(14 215.5 128.8)'/%3E%3Cuse href='%23ic-ruler' x='1.5' y='35.7' width='39' height='39' opacity='0.29' transform='rotate(23 21.0 55.2)'/%3E%3Cuse href='%23ic-ruler' x='321.5' y='35.7' width='39' height='39' opacity='0.29' transform='rotate(23 341.0 55.2)'/%3E%3Cuse href='%23ic-cap' x='194.2' y='240.4' width='43' height='43' opacity='0.41' transform='rotate(-19 215.7 261.9)'/%3E%3Cuse href='%23ic-book' x='92.3' y='180.3' width='42' height='42' opacity='0.41' transform='rotate(24 113.3 201.3)'/%3E%3Cuse href='%23ic-cap' x='200.5' y='181.9' width='39' height='39' opacity='0.34' transform='rotate(12 220.0 201.4)'/%3E%3Cuse href='%23ic-pencil' x='275.6' y='160.2' width='36' height='36' opacity='0.34' transform='rotate(-21 293.6 178.2)'/%3E%3Cuse href='%23ic-ruler' x='271.7' y='97.0' width='40' height='40' opacity='0.41' transform='rotate(8 291.7 117.0)'/%3E%3Cuse href='%23ic-clock' x='20.2' y='110.1' width='37' height='37' opacity='0.29' transform='rotate(-15 38.7 128.6)'/%3E%3Cuse href='%23ic-ruler' x='82.4' y='21.2' width='36' height='36' opacity='0.18' transform='rotate(20 100.4 39.2)'/%3E%3Cuse href='%23ic-book' x='6.8' y='266.0' width='43' height='43' opacity='0.34' transform='rotate(-17 28.3 287.5)'/%3E%3Cuse href='%23ic-book' x='326.8' y='266.0' width='43' height='43' opacity='0.34' transform='rotate(-17 348.3 287.5)'/%3E%3Cuse href='%23ic-clock' x='122.3' y='243.2' width='38' height='38' opacity='0.29' transform='rotate(-9 141.3 262.2)'/%3E%3Cuse href='%23ic-pencil' x='248.0' y='36.1' width='38' height='38' opacity='0.23' transform='rotate(-14 267.0 55.1)'/%3E%3Cuse href='%23ic-cap' x='79.2' y='121.0' width='39' height='39' opacity='0.41' transform='rotate(18 98.7 140.5)'/%3E%3Cuse href='%23ic-clock' x='22.9' y='195.8' width='43' height='43' opacity='0.34' transform='rotate(15 44.4 217.3)'/%3E%3C/g%3E%3C/svg%3E");}
 :root{color-scheme:light;}
-:root[data-theme="dark"]{color-scheme:dark;}
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif;}
 body{
   background-color:var(--cbg);
@@ -44,12 +42,6 @@ body{
   color:var(--c1);
   min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;
 }
-.theme-toggle-btn{position:fixed;top:14px;left:14px;width:42px;height:42px;border-radius:50%;background:var(--ccard);border:1px solid var(--c4);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:50;box-shadow:0 4px 15px rgba(5,38,89,.15);}
-.theme-toggle-btn:active{transform:scale(.9);}
-.theme-toggle-btn svg{width:20px;height:20px;stroke:var(--c2);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
-.theme-toggle-btn .icon-moon{display:none;}
-[data-theme="dark"] .theme-toggle-btn .icon-sun{display:none;}
-[data-theme="dark"] .theme-toggle-btn .icon-moon{display:block;}
 .card{
   background:var(--ccard);border-radius:28px;padding:38px 26px 28px;
   text-align:center;max-width:330px;width:100%;
@@ -90,67 +82,52 @@ body{
 @keyframes sigFade{0%,100%{opacity:.15;}50%{opacity:.85;}}
 .mascot-bot.online .sig{opacity:0;animation:none;}
 
-h1{font-size:20px;font-weight:800;color:var(--c2);letter-spacing:-.4px;margin-bottom:10px;}
+h1{font-size:calc(20px * var(--fs, 0.92));font-weight:800;color:var(--c2);letter-spacing:-.4px;margin-bottom:10px;}
 
 .status-line{display:flex;align-items:center;justify-content:center;gap:7px;min-height:36px;margin-bottom:20px;padding:0 6px;}
 .status-dot{width:6px;height:6px;border-radius:50%;background:#ff4d4d;flex-shrink:0;animation:dotPulse 1.4s ease-in-out infinite;}
 .status-dot.amber{background:#ffaa00;}
 .status-dot.green{background:#28a745;animation:none;}
 @keyframes dotPulse{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.6);opacity:.5;}}
-.status-text{font-size:12.5px;font-weight:600;color:var(--c3);transition:opacity .25s;line-height:1.5;}
+.status-text{font-size:calc(12.5px * var(--fs, 0.92));font-weight:600;color:var(--c3);transition:opacity .25s;line-height:1.5;}
 .status-text.amber{color:#b8860b;}
 .status-text.green{color:#1f8a3c;}
 
-.btn-retry{position:relative;width:100%;background:var(--c2);color:var(--caccent);border:none;padding:14px;border-radius:14px;font-size:13px;font-weight:800;cursor:pointer;letter-spacing:.4px;text-transform:uppercase;overflow:hidden;margin-bottom:16px;transition:transform .1s;}
+.btn-retry{position:relative;width:100%;background:var(--c2);color:var(--caccent);border:none;padding:14px;border-radius:14px;font-size:calc(13px * var(--fs, 0.92));font-weight:800;cursor:pointer;letter-spacing:.4px;text-transform:uppercase;overflow:hidden;margin-bottom:16px;transition:transform .1s;}
 .btn-retry:active{transform:scale(.97);}
 .btn-retry .fill{position:absolute;left:0;top:0;bottom:0;width:0%;background:rgba(255,255,255,.16);transition:width 1s linear;}
 .btn-retry .label{position:relative;z-index:2;}
 .btn-retry.shake{animation:shake .4s ease;}
 @keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-5px);}75%{transform:translateX(5px);}}
 
-.sched-link{display:flex;align-items:center;justify-content:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--c3);cursor:pointer;padding:4px 0 2px;user-select:none;}
-.sched-link .chev{font-size:9px;transition:transform .25s;display:inline-block;}
+.sched-link{display:flex;align-items:center;justify-content:center;gap:6px;font-size:calc(11.5px * var(--fs, 0.92));font-weight:700;color:var(--c3);cursor:pointer;padding:4px 0 2px;user-select:none;}
+.sched-link .chev{font-size:calc(9px * var(--fs, 0.92));transition:transform .25s;display:inline-block;}
 .sched-link.open .chev{transform:rotate(180deg);}
 .sched-list{max-height:0;overflow:hidden;transition:max-height .3s ease;text-align:left;}
 .sched-list-inner{padding-top:10px;}
 .sched-row{padding:8px 2px;border-bottom:1px solid var(--c5);}
 .sched-row:last-child{border-bottom:none;}
-.sched-mapel{color:var(--c2);font-weight:700;font-size:11.5px;margin-bottom:3px;}
-.sched-meta{display:flex;align-items:center;gap:5px;color:var(--c3);font-weight:600;font-size:10.5px;}
+.sched-mapel{color:var(--c2);font-weight:700;font-size:calc(11.5px * var(--fs, 0.92));margin-bottom:3px;}
+.sched-meta{display:flex;align-items:center;gap:5px;color:var(--c3);font-weight:600;font-size:calc(10.5px * var(--fs, 0.92));}
 .sched-meta .sep{opacity:.5;}
 .sched-meta .ruang{display:flex;align-items:center;gap:3px;}
-.sched-head{font-size:10px;font-weight:800;color:var(--c3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;text-align:center;}
-.sched-empty{font-size:11px;color:var(--c3);font-weight:600;text-align:center;padding:8px 4px;}
+.sched-head{font-size:calc(10px * var(--fs, 0.92));font-weight:800;color:var(--c3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;text-align:center;}
+.sched-empty{font-size:calc(11px * var(--fs, 0.92));color:var(--c3);font-weight:600;text-align:center;padding:8px 4px;}
 
-.footer-note{font-size:9.5px;color:var(--c4);margin-top:16px;font-weight:500;}
+.footer-note{font-size:calc(9.5px * var(--fs, 0.92));color:var(--c4);margin-top:16px;font-weight:500;}
 
 .confetti-piece{position:fixed;width:7px;height:7px;border-radius:2px;z-index:999;pointer-events:none;animation:flyOut .8s ease-out forwards;}
 @keyframes flyOut{0%{transform:translate(0,0) scale(1);opacity:1;}100%{transform:translate(var(--x),var(--y)) scale(.5);opacity:0;}}
 .sparkle{position:fixed;border-radius:50%;z-index:998;pointer-events:none;animation:sparkleFly .9s ease-out forwards;opacity:0;}
 @keyframes sparkleFly{0%{transform:scale(0) translate(0,0);opacity:1;}100%{transform:scale(1) translate(var(--sx),var(--sy));opacity:0;}}
 
-[data-theme="dark"] .mascot-body-shape{fill:var(--c2);}
 
 </style>
 <script>
-(function () {
-  var saved = localStorage.getItem('skuyTheme');
-  var theme = saved || 'light'; // default TERANG. Gelap cuma kalau user milih sendiri lewat tombol tema (gak ikut setelan sistem HP)
-  document.documentElement.setAttribute('data-theme', theme);
-})();
-function toggleTheme() {
-  var current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-  var next = current === 'dark' ? 'light' : 'dark';
-  document.documentElement.setAttribute('data-theme', next);
-  localStorage.setItem('skuyTheme', next);
-}
+try { localStorage.removeItem('skuyTheme'); } catch (e) {}
 </script>
 </head>
 <body>
-<button class="theme-toggle-btn" onclick="toggleTheme()" aria-label="Ganti tema terang/gelap">
-  <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
-  <svg class="icon-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"></path></svg>
-</button>
 
 <div class="card">
   <img src="https://i.ibb.co.com/Kx6qM9WV/2c7dd225026c121ccf232ea78efcbbbf.png" alt="" class="mascot-static-img">
