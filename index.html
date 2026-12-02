@@ -59,7 +59,7 @@
             --accent-light: #c1e8ff;
             /* ===== Variabel turunan warna aksen (default = Biru). Kalau siswa milih
                warna lain, <style id="skuy-accent-style"> (dibuat di <head>, lihat
-               skuyApplyAccent) cuma perlu menimpa nilai-nilai di bawah ini. ===== */
+               skuyApplyLook) cuma perlu menimpa nilai-nilai di bawah ini. ===== */
             --color-hl: #4a90d9;
             --color-hl-rgb: 74, 144, 217;
             --color-3-rgb: 84, 131, 179;
@@ -178,7 +178,7 @@
             z-index: -1;
             pointer-events: none;
             background-image: var(--bg-pattern), var(--bg-blobs), var(--bg-gradient);
-            background-size: 225px 225px, cover, cover;
+            background-size: var(--bg-pattern-size, 225px 225px), cover, cover;
             background-repeat: repeat, no-repeat, no-repeat;
             background-position: 0 0, center, center;
             will-change: transform;
@@ -367,7 +367,7 @@
         .glass-card {
             background: var(--color-5);
             border: 1px solid var(--color-4);
-            border-radius: 16px;
+            border-radius: calc(16px * var(--rs, 1));
             padding: 14px;
             text-align: center;
             position: relative;
@@ -472,7 +472,7 @@
             font-size: calc(12px * var(--fs, 0.92));
             background: var(--color-5);
             padding: 13px 15px 13px 0;
-            border-radius: 16px;
+            border-radius: calc(16px * var(--rs, 1));
             margin-top: 14px;
             border: none;
             text-align: left;
@@ -1018,7 +1018,7 @@
         .task-item {
             background: var(--white);
             padding: 9px 12px;
-            border-radius: 10px;
+            border-radius: calc(10px * var(--rs, 1));
             display: flex;
             align-items: center;
             margin-bottom: 6px;
@@ -2219,6 +2219,64 @@
             color: var(--color-1);
         }
 
+        .look-label {
+            font-size: calc(11px * var(--fs, 0.92));
+            font-weight: 800;
+            color: var(--color-3);
+            letter-spacing: 0.5px;
+            margin: 16px 0 8px;
+        }
+
+        .seg {
+            display: flex;
+            gap: 6px;
+        }
+
+        .seg-btn {
+            all: unset;
+            box-sizing: border-box;
+            flex: 1;
+            text-align: center;
+            padding: 9px 4px;
+            border-radius: calc(10px * var(--rs, 1));
+            border: 1.5px solid var(--color-5);
+            font-size: calc(12px * var(--fs, 0.92));
+            font-weight: 700;
+            color: var(--color-3);
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .seg-btn.active {
+            background: var(--color-2);
+            border-color: var(--color-2);
+            color: var(--accent-light);
+        }
+
+        /* Gaya kartu jadwal "Ringkas": kartu lebih pendek (tanpa nama guru) biar
+           lebih banyak mapel kelihatan sekaligus tanpa scroll. */
+        [data-cards="ringkas"] .schedule-cards {
+            gap: 6px;
+        }
+
+        [data-cards="ringkas"] .schedule-card {
+            padding: 9px 12px;
+            gap: 10px;
+        }
+
+        [data-cards="ringkas"] .schedule-card .sc-guru {
+            display: none;
+        }
+
+        [data-cards="ringkas"] .schedule-card .sc-mapel {
+            font-size: calc(14px * var(--fs, 0.92));
+        }
+
+        [data-cards="ringkas"] .schedule-card .sc-ruang {
+            margin-top: 3px;
+        }
+
         /* --- Dark mode only, light mode above stays untouched --- */
         [data-theme="dark"] .file-doc-box {
             background: var(--white);
@@ -2671,7 +2729,7 @@
             gap: 12px;
             align-items: flex-start;
             padding: 14px;
-            border-radius: 14px;
+            border-radius: calc(14px * var(--rs, 1));
             border: 1.5px solid var(--color-5);
             background: var(--white);
             position: relative;
@@ -3410,46 +3468,53 @@
             try { history.scrollRestoration = 'manual'; } catch (e) { }
         }
 
-        // ===== WARNA AKSEN PILIHAN =====
-        // Biru = tampilan bawaan (nilai default di :root), jadi gak perlu ditimpa apa-apa.
-        // Warna lain cuma nimpa variabel lewat <style id="skuy-accent-style">.
-        // Dijalanin seawal mungkin di <head> (sebelum body ke-render) supaya gak ada
-        // kedip biru dulu pas app dibuka.
-        //   c1..c5 = ramp mode terang (c1 tergelap, c5 tint paling muda)
-        //   d2/d5  = versi mode gelap dari c2 & c5    | bg = 3 warna gradien latar
-        //   b1/b2  = warna blob latar (rgb)           | hl/hlText = kartu jadwal "sedang berlangsung"
-        //   file/ink = kotak file lampiran            | dHover/dHl/dHlText = varian mode gelap
+        // ===== PENGATURAN TAMPILAN (tab Profil) =====
+        // Semua pilihan disimpan di localStorage dan diterapkan seawal mungkin di <head>
+        // (sebelum body ke-render) supaya gak ada kedip tampilan bawaan pas app dibuka.
+        //   tema  : paket warna + lengkung sudut kartu (kunci lama 'skuyAccent' dipakai ulang)
+        //   latar : ikon | titik | garis | polos
+        //   kartu : lega | ringkas
+        //   teks  : kecil | normal | besar
+        // Biru (Klasik) = tampilan bawaan (nilai default di :root), jadi gak perlu ditimpa apa-apa.
+        //   c1..c5 = ramp warna (c1 tergelap, c5 tint paling muda) | rs = skala lengkung sudut
+        //   bg = 3 warna gradien latar | b1/b2 = warna blob latar (rgb)
+        //   hl/hlText = kartu jadwal "sedang berlangsung" | d2 = warna sorot | file/ink = kotak file lampiran
         var SKUY_ACCENTS = {
-            biru: { name: 'Biru', c1: '#021024', c2: '#052659', c3: '#5483b3', c4: '#7da0ca', c5: '#c1e8ff' },
+            biru: { name: 'Klasik', rs: 1, c1: '#021024', c2: '#052659', c3: '#5483b3', c4: '#7da0ca', c5: '#c1e8ff' },
             hijau: {
-                name: 'Hijau', c1: '#062615', c2: '#14532d', c3: '#4d9a6a', c4: '#86c79f', c5: '#d5f2e0',
+                name: 'Hutan', rs: 0.5, c1: '#062615', c2: '#14532d', c3: '#4d9a6a', c4: '#86c79f', c5: '#d5f2e0',
                 bg: ['#e3efe7', '#d3e4da', '#c8dcd0'], b1: '200, 225, 210', b2: '218, 236, 225',
-                file: '#dfeee5', ink: '#3a7f58', hl: '#1d5a37', hlText: '#d6f5e3',
-                d2: '#4caf78', d5: '#14402a', dHover: '#2a6b46', dHl: '#0f3020', dHlText: '#c8eedb'
+                file: '#dfeee5', ink: '#3a7f58', hl: '#1d5a37', hlText: '#d6f5e3', d2: '#4caf78'
             },
             ungu: {
-                name: 'Ungu', c1: '#1e1147', c2: '#4527a0', c3: '#8a6fd1', c4: '#b4a0e6', c5: '#e6defa',
+                name: 'Senja', rs: 1.6, c1: '#1e1147', c2: '#4527a0', c3: '#8a6fd1', c4: '#b4a0e6', c5: '#e6defa',
                 bg: ['#e8e5f3', '#dbd6ef', '#d0cae9'], b1: '212, 205, 238', b2: '226, 221, 244',
-                file: '#e6e2f3', ink: '#6b53b8', hl: '#3f2b87', hlText: '#e6defa',
-                d2: '#9b7fe8', d5: '#2f2160', dHover: '#55429f', dHl: '#241a4d', dHlText: '#dcd2f7'
+                file: '#e6e2f3', ink: '#6b53b8', hl: '#3f2b87', hlText: '#e6defa', d2: '#9b7fe8'
             },
             coral: {
-                name: 'Coral', c1: '#3a0f0a', c2: '#8f2a17', c3: '#d0684f', c4: '#eb9d8a', c5: '#fbe0d8',
+                name: 'Hangat', rs: 1.3, c1: '#3a0f0a', c2: '#8f2a17', c3: '#d0684f', c4: '#eb9d8a', c5: '#fbe0d8',
                 bg: ['#f3e8e4', '#efd9d2', '#ead0c8'], b1: '240, 208, 198', b2: '247, 224, 217',
-                file: '#f6e6e1', ink: '#b5533b', hl: '#a63a24', hlText: '#fbe0d8',
-                d2: '#e2725a', d5: '#5a2218', dHover: '#8a3e2d', dHl: '#4a1a10', dHlText: '#f8d3c9'
+                file: '#f6e6e1', ink: '#b5533b', hl: '#a63a24', hlText: '#fbe0d8', d2: '#e2725a'
             },
             teal: {
-                name: 'Teal', c1: '#032b2b', c2: '#0f5c5c', c3: '#3a9d9d', c4: '#7cc7c4', c5: '#d3f3f0',
+                name: 'Laut', rs: 0.8, c1: '#032b2b', c2: '#0f5c5c', c3: '#3a9d9d', c4: '#7cc7c4', c5: '#d3f3f0',
                 bg: ['#e2f0ef', '#d1e6e4', '#c5dedc'], b1: '196, 226, 224', b2: '214, 236, 234',
-                file: '#dcefed', ink: '#2a8583', hl: '#14706f', hlText: '#d3f3f0',
-                d2: '#3fb5b0', d5: '#0f4444', dHover: '#1f6b69', dHl: '#0c3535', dHlText: '#c5eeeb'
+                file: '#dcefed', ink: '#2a8583', hl: '#14706f', hlText: '#d3f3f0', d2: '#3fb5b0'
             }
         };
 
+        var SKUY_LOOK = {
+            tema: { storage: 'skuyAccent', def: 'biru' },
+            latar: { storage: 'skuyBg', def: 'ikon', opts: ['ikon', 'titik', 'garis', 'polos'] },
+            kartu: { storage: 'skuyCards', def: 'lega', opts: ['lega', 'ringkas'] },
+            teks: { storage: 'skuyText', def: 'normal', opts: ['kecil', 'normal', 'besar'] }
+        };
+        // Skala teks: kalikan semua ukuran font (lihat variabel --fs di :root)
+        var SKUY_TEKS = { kecil: 0.85, normal: 0.92, besar: 1 };
+
         // Pola ikon di latar (buku, jam, topi wisuda) warnanya ditanam di data URI SVG,
-        // yang gak bisa pakai var(). Makanya diambil sekali (versi terang, sebelum
-        // data-theme kepasang) lalu warnanya diganti lewat string replace.
+        // yang gak bisa pakai var(). Makanya diambil sekali (versi bawaan biru) lalu
+        // warnanya diganti lewat string replace.
         var SKUY_PATTERN_BASE = '';
         try {
             SKUY_PATTERN_BASE = getComputedStyle(document.documentElement).getPropertyValue('--bg-pattern').trim();
@@ -3460,58 +3525,72 @@
             return parseInt(h.substr(0, 2), 16) + ', ' + parseInt(h.substr(2, 2), 16) + ', ' + parseInt(h.substr(4, 2), 16);
         }
 
-        function skuyApplyAccent(key) {
-            var a = SKUY_ACCENTS[key];
-            var old = document.getElementById('skuy-accent-style');
-            if (!a || key === 'biru') {
-                if (old && old.parentNode) old.parentNode.removeChild(old);
-                return;
-            }
-            var pattern = '';
-            if (SKUY_PATTERN_BASE && SKUY_PATTERN_BASE.indexOf('%235483b3') !== -1) {
-                pattern = SKUY_PATTERN_BASE.split('%235483b3').join('%23' + a.c3.replace('#', ''));
-            }
-            // Selector sengaja dibikin lebih spesifik dari :root & [data-theme="dark"] bawaan
-            // supaya menang tanpa peduli urutan tulis di file.
-            var css =
-                ':root{' +
-                '--color-3:' + a.c3 + ';--color-4:' + a.c4 + ';--accent-light:' + a.c5 + ';' +
-                '--color-3-rgb:' + skuyHexToRgb(a.c3) + ';' +
-                '--color-hl:' + a.d2 + ';--color-hl-rgb:' + skuyHexToRgb(a.d2) + ';' +
-                '--shadow-rgb:' + skuyHexToRgb(a.c2) + ';' +
-                '--hl-bg:' + a.hl + ';--hl-text:' + a.hlText + ';--hl-shadow-rgb:' + skuyHexToRgb(a.hl) + ';' +
-                '--hl-bg-dark:' + a.dHl + ';--hl-text-dark:' + a.dHlText + ';' +
-                '--file-bg:' + a.file + ';--file-ink:' + a.ink + ';--btn-hover-dark:' + a.dHover + ';' +
-                '--dark-tint-rgb:' + skuyHexToRgb(a.d5) + ';' +
-                '--bg-g1:' + a.bg[0] + ';--bg-g2:' + a.bg[1] + ';--bg-g3:' + a.bg[2] + ';' +
-                '--blob-1-rgb:' + a.b1 + ';--blob-2-rgb:' + a.b2 + ';' +
-                '}' +
-                ':root:not([data-theme="dark"]){' +
-                '--color-1:' + a.c1 + ';--color-2:' + a.c2 + ';--color-5:' + a.c5 + ';--bg-color:' + a.bg[0] + ';' +
-                (pattern ? '--bg-pattern:' + pattern + ';' : '') +
-                '}' +
-                ':root[data-theme="dark"]{' +
-                '--color-2:' + a.d2 + ';--color-5:' + a.d5 + ';' +
-                '}';
-            if (!old) {
-                old = document.createElement('style');
-                old.id = 'skuy-accent-style';
-                document.head.appendChild(old);
-            }
-            old.textContent = css;
+        function skuyGetLook(group) {
+            var g = SKUY_LOOK[group], v = g.def;
+            try { v = localStorage.getItem(g.storage) || g.def; } catch (e) { }
+            var ok = group === 'tema' ? !!SKUY_ACCENTS[v] : g.opts.indexOf(v) !== -1;
+            return ok ? v : g.def;
         }
 
-        function skuySetAccent(key) {
-            if (!SKUY_ACCENTS[key]) key = 'biru';
-            try { localStorage.setItem('skuyAccent', key); } catch (e) { }
-            skuyApplyAccent(key);
+        function skuyPatternUri(kind, hex) {
+            var h = hex.replace('#', '');
+            if (kind === 'titik') {
+                return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='11' cy='11' r='1.7' fill='%23${h}' fill-opacity='0.4'/%3E%3C/svg%3E")`;
+            }
+            // garis: kayak buku tulis bergaris
+            return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34'%3E%3Cline x1='0' y1='33' x2='34' y2='33' stroke='%23${h}' stroke-opacity='0.28' stroke-width='1.5'/%3E%3C/svg%3E")`;
+        }
+
+        function skuyApplyLook() {
+            var tema = skuyGetLook('tema'), latar = skuyGetLook('latar');
+            var kartu = skuyGetLook('kartu'), teks = skuyGetLook('teks');
+            var a = SKUY_ACCENTS[tema];
+            // Selector :root:root sengaja dibikin lebih spesifik dari :root bawaan
+            // supaya menang tanpa peduli urutan tulis di file.
+            var css = ':root:root{';
+            if (tema !== 'biru') {
+                css +=
+                    '--color-1:' + a.c1 + ';--color-2:' + a.c2 + ';--color-3:' + a.c3 + ';--color-4:' + a.c4 + ';' +
+                    '--color-5:' + a.c5 + ';--accent-light:' + a.c5 + ';--bg-color:' + a.bg[0] + ';' +
+                    '--color-3-rgb:' + skuyHexToRgb(a.c3) + ';' +
+                    '--color-hl:' + a.d2 + ';--color-hl-rgb:' + skuyHexToRgb(a.d2) + ';' +
+                    '--shadow-rgb:' + skuyHexToRgb(a.c2) + ';' +
+                    '--hl-bg:' + a.hl + ';--hl-text:' + a.hlText + ';--hl-shadow-rgb:' + skuyHexToRgb(a.hl) + ';' +
+                    '--file-bg:' + a.file + ';--file-ink:' + a.ink + ';' +
+                    '--bg-g1:' + a.bg[0] + ';--bg-g2:' + a.bg[1] + ';--bg-g3:' + a.bg[2] + ';' +
+                    '--blob-1-rgb:' + a.b1 + ';--blob-2-rgb:' + a.b2 + ';';
+            }
+            css += '--rs:' + a.rs + ';--fs:' + SKUY_TEKS[teks] + ';';
+            if (latar === 'polos') {
+                css += '--bg-pattern:none;';
+            } else if (latar === 'titik') {
+                css += '--bg-pattern:' + skuyPatternUri('titik', a.c3) + ';--bg-pattern-size:22px 22px;';
+            } else if (latar === 'garis') {
+                css += '--bg-pattern:' + skuyPatternUri('garis', a.c3) + ';--bg-pattern-size:34px 34px;';
+            } else if (tema !== 'biru' && SKUY_PATTERN_BASE && SKUY_PATTERN_BASE.indexOf('%235483b3') !== -1) {
+                css += '--bg-pattern:' + SKUY_PATTERN_BASE.split('%235483b3').join('%23' + a.c3.replace('#', '')) + ';';
+            }
+            css += '}';
+            var el = document.getElementById('skuy-accent-style');
+            if (!el) {
+                el = document.createElement('style');
+                el.id = 'skuy-accent-style';
+                document.head.appendChild(el);
+            }
+            el.textContent = css;
+            document.documentElement.setAttribute('data-cards', kartu);
+        }
+
+        function skuySetLook(group, key) {
+            var g = SKUY_LOOK[group];
+            if (!g) return;
+            try { localStorage.setItem(g.storage, key); } catch (e) { }
+            skuyApplyLook();
             if (typeof updateProfilAccentUI === 'function') updateProfilAccentUI();
         }
 
         (function () {
-            var saved = 'biru';
-            try { saved = localStorage.getItem('skuyAccent') || 'biru'; } catch (e) { }
-            skuyApplyAccent(saved);
+            skuyApplyLook();
             // Fitur "Ganti Background" sudah dihapus: buang foto lama yang mungkin masih
             // tersimpan di HP siswa (bisa beberapa MB) biar gak makan ruang penyimpanan.
             try { localStorage.removeItem('savedBg'); } catch (e) { }
@@ -3519,9 +3598,10 @@
     </script>
     <script>
         (function () {
-            var saved = localStorage.getItem('skuyTheme');
-            var theme = saved || 'light';
-            document.documentElement.setAttribute('data-theme', theme);
+            // Mode gelap sudah dihapus: tampilan selalu terang. Hapus pilihan lama yang
+            // mungkin masih tersimpan di HP siswa biar gak nyangkut di mode gelap.
+            try { localStorage.removeItem('skuyTheme'); } catch (e) { }
+            document.documentElement.setAttribute('data-theme', 'light');
         })();
         // Hitung tinggi layar yang BENERAN (bukan cuma percaya 100vh CSS, yang suka
         // salah ukur di sebagian browser/WebView Android) dan simpen ke --vh, dipakai
@@ -3541,14 +3621,6 @@
                 window.visualViewport.addEventListener('resize', setAppVh);
             }
         })();
-        function toggleTheme() {
-            var current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-            var next = current === 'dark' ? 'light' : 'dark';
-            document.documentElement.setAttribute('data-theme', next);
-            localStorage.setItem('skuyTheme', next);
-            updateProfilThemeUI();
-        }
-
         function updateProfilThemeUI() {
             const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
             const label = document.getElementById('profil-theme-label');
@@ -3565,26 +3637,41 @@
             }
         }
 
+        // Pengaturan "Tampilan" di tab Profil: tema, gaya latar, kartu jadwal, ukuran teks.
+        const PROFIL_LOOK_GROUPS = [
+            { group: 'latar', title: 'GAYA LATAR', labels: { ikon: 'Ikon', titik: 'Titik', garis: 'Garis', polos: 'Polos' } },
+            { group: 'kartu', title: 'KARTU JADWAL', labels: { lega: 'Lega', ringkas: 'Ringkas' } },
+            { group: 'teks', title: 'UKURAN TEKS', labels: { kecil: 'Kecil', normal: 'Normal', besar: 'Besar' } }
+        ];
+
         function updateProfilAccentUI() {
-            const wrap = document.getElementById('profil-accent-swatches');
+            const wrap = document.getElementById('profil-look');
             if (!wrap || typeof SKUY_ACCENTS === 'undefined') return;
-            let current = 'biru';
-            try { current = localStorage.getItem('skuyAccent') || 'biru'; } catch (e) { }
-            if (!SKUY_ACCENTS[current]) current = 'biru';
             if (!wrap.dataset.built) {
-                wrap.innerHTML = Object.keys(SKUY_ACCENTS).map(k => {
+                const temaHtml = Object.keys(SKUY_ACCENTS).map(k => {
                     const a = SKUY_ACCENTS[k];
-                    return `<button type="button" class="accent-swatch" data-key="${k}" aria-label="Warna ${a.name}" aria-pressed="false" onclick="skuySetAccent('${k}')"><span class="accent-dot" style="background:${a.c2}; border-color:${a.c5};"></span><span class="accent-name">${a.name}</span></button>`;
+                    // Bentuk titik pratinjau ikut lengkung sudut tema (Hutan kotak, Senja bulat)
+                    const rad = Math.min(17, Math.round(a.rs * 12));
+                    return `<button type="button" class="accent-swatch" data-group="tema" data-key="${k}" aria-label="Tema ${a.name}" aria-pressed="false" onclick="skuySetLook('tema','${k}')"><span class="accent-dot" style="background:linear-gradient(135deg, ${a.c2} 50%, ${a.c3} 50%); border-color:${a.c5}; border-radius:${rad}px;"></span><span class="accent-name">${a.name}</span></button>`;
                 }).join('');
+                let html = `<p class="look-label" style="margin-top:0;">TEMA</p><div style="display:flex; gap:6px;">${temaHtml}</div>`;
+                PROFIL_LOOK_GROUPS.forEach(g => {
+                    html += `<p class="look-label">${g.title}</p><div class="seg">` +
+                        Object.keys(g.labels).map(k => `<button type="button" class="seg-btn" data-group="${g.group}" data-key="${k}" aria-pressed="false" onclick="skuySetLook('${g.group}','${k}')">${g.labels[k]}</button>`).join('') +
+                        `</div>`;
+                });
+                wrap.innerHTML = html;
                 wrap.dataset.built = '1';
             }
-            wrap.querySelectorAll('.accent-swatch').forEach(b => {
-                const on = b.dataset.key === current;
+            wrap.querySelectorAll('[data-group]').forEach(b => {
+                const on = b.dataset.key === skuyGetLook(b.dataset.group);
                 b.classList.toggle('active', on);
                 b.setAttribute('aria-pressed', on ? 'true' : 'false');
             });
-            const sub = document.getElementById('profil-accent-sub');
-            if (sub) sub.textContent = 'Warna utama: ' + SKUY_ACCENTS[current].name;
+            const sub = document.getElementById('profil-look-sub');
+            if (sub) {
+                sub.textContent = 'Tema ' + SKUY_ACCENTS[skuyGetLook('tema')].name + ' · teks ' + PROFIL_LOOK_GROUPS[2].labels[skuyGetLook('teks')].toLowerCase();
+            }
         }
 
         function updateProfilNotifUI() {
@@ -3978,35 +4065,19 @@
                 <div style="width:100%; display:flex; flex-direction:column; gap:10px;">
                     <p style="font-size: calc(11px * var(--fs, 0.92)); font-weight:800; color:var(--color-3); letter-spacing:0.5px; margin:4px 0 0;">PENGATURAN</p>
 
-                    <!-- Toggle Tema -->
-                    <div onclick="toggleTheme()" style="display:flex; align-items:center; justify-content:space-between; background:var(--white); border:1.5px solid var(--color-5); border-radius:14px; padding:14px 16px; cursor:pointer;">
-                        <div style="display:flex; align-items:center; gap:12px;">
-                            <svg id="profil-theme-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--color-2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
-                            </svg>
-                            <div>
-                                <p id="profil-theme-label" style="font-size: calc(13px * var(--fs, 0.92)); font-weight:700; color:var(--color-1); margin:0;">Mode Terang</p>
-                                <p style="font-size: calc(11px * var(--fs, 0.92)); color:var(--color-3); margin:2px 0 0;">Ketuk untuk mengganti tampilan</p>
-                            </div>
-                        </div>
-                        <div id="profil-theme-toggle" style="width:42px; height:24px; border-radius:12px; background:var(--color-4); position:relative; transition:background 0.2s;">
-                            <div id="profil-theme-knob" style="width:18px; height:18px; border-radius:50%; background:#fff; position:absolute; top:3px; left:3px; transition:left 0.2s;"></div>
-                        </div>
-                    </div>
-
-                    <!-- Warna Aksen -->
+                    <!-- Tampilan -->
                     <div style="background:var(--white); border:1.5px solid var(--color-5); border-radius:14px; padding:14px 16px;">
-                        <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+                        <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
                             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--color-2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/>
                                 <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
                             </svg>
                             <div>
-                                <p style="font-size: calc(13px * var(--fs, 0.92)); font-weight:700; color:var(--color-1); margin:0;">Warna Aksen</p>
-                                <p id="profil-accent-sub" style="font-size: calc(11px * var(--fs, 0.92)); color:var(--color-3); margin:2px 0 0;">Warna utama aplikasi</p>
+                                <p style="font-size: calc(13px * var(--fs, 0.92)); font-weight:700; color:var(--color-1); margin:0;">Tampilan</p>
+                                <p id="profil-look-sub" style="font-size: calc(11px * var(--fs, 0.92)); color:var(--color-3); margin:2px 0 0;">Tema, latar, kartu, ukuran teks</p>
                             </div>
                         </div>
-                        <div id="profil-accent-swatches" style="display:flex; gap:6px;"></div>
+                        <div id="profil-look"></div>
                     </div>
 
                     <!-- Toggle Notifikasi -->
@@ -6292,7 +6363,7 @@
                 const h = el.clientHeight;
                 if (w === 0 || h === 0) return;
 
-                const r = 10;  // samain sama border-radius .task-item
+                const r = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 10;  // ikut border-radius .task-item
                 const sw = 3;  // samain sama border-thickness beam sebelumnya
                 const rectW = w - sw;
                 const rectH = h - sw;
