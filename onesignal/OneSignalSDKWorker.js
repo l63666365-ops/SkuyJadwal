@@ -16,6 +16,9 @@
 //  menimpa notif tugasnya, lalu langsung ditutup.
 // ═══════════════════════════════════════════════════════════════════════════
 
+// Versi 2: langsung aktif begitu terpasang (gak nunggu semua tab ditutup).
+self.addEventListener('install', function () { self.skipWaiting(); });
+
 self.addEventListener('push', function (event) {
     var tag = '';
     try {
