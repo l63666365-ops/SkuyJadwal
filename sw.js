@@ -1,5 +1,5 @@
-// SkuyJadwal Service Worker v15 - mode gelap dihapus dari halaman offline, skala teks 0.92
-const CACHE_VERSION = 'skuy-v35';
+// SkuyJadwal Service Worker v18 - notif jam 17:00 (Persiapan Besok & Libur Akhir Pekan) dipindah ke push Worker, mode gelap dihapus, skala teks 0.92
+const CACHE_VERSION = 'skuy-v38';
 const CACHE_NAME = CACHE_VERSION;
 const FONT_CACHE = 'skuy-fonts-v1';
 const IMAGE_CACHE = 'skuy-images-v1';
@@ -308,7 +308,7 @@ function getWeekNumber(d) {
 function buildSchedulePreview() {
   var days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
   var now = new Date();
-  var isBesok = now.getHours() >= 18;
+  var isBesok = now.getHours() >= 17;
   var refDate = new Date(now);
   if (isBesok) refDate.setDate(refDate.getDate() + 1);
   var dayName = days[refDate.getDay()];
@@ -582,13 +582,9 @@ function buildNotifContent() {
     const tag = kelas ? ` · ${kelas}` : '';
     if (todayName === 'Sabtu' || todayName === 'Minggu')
         return { title: `🏖️ Libur Akhir Pekan${tag}`, body: 'Sampai Senin ya!' };
-    if (currentMin >= 18 * 60) {
-        const besok = new Date(now); besok.setDate(besok.getDate() + 1);
-        const namaBesok = days[besok.getDay()];
-        if (namaBesok === 'Sabtu' || namaBesok === 'Minggu')
-            return { title: `🎉 Libur Akhir Pekan${tag}`, body: 'Selamat istirahat!' };
-        return { title: `📋 Persiapan Besok: ${namaBesok}${tag}`, body: 'Tugas sudah diurutkan sesuai jadwal besok' };
-    }
+    // Notif jam 17:00 ("Persiapan Besok" & "Libur Akhir Pekan" kalau besok libur) sengaja
+    // gak ada di sini: dikirim sebagai push dari Worker, biar gak dobel. Setelah jam
+    // pelajaran habis, lanjut ke status "Selesai" di bawah.
     const wt = (jadwal && jadwal[weekType]) ? weekType : 'm1';
     const listMapel = (jadwal && jadwal[wt] && jadwal[wt][todayName]) || [];
     if (!listMapel.length) return { title: `📅 ${todayName}${tag}`, body: 'Tidak ada jadwal hari ini.' };
