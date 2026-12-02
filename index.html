@@ -8436,7 +8436,13 @@
                     // Kalau gak ada perubahan, update() gak ngapa-ngapain.
                     try {
                         var regOS = await navigator.serviceWorker.getRegistration(base + 'onesignal/');
-                        if (regOS) regOS.update().catch(function () { });
+                        if (regOS) {
+                            regOS.update().catch(function () { });
+                            // Bersihin sisa notif kosong (judul cuma spasi) dari push "tugas dihapus" yang
+                            // gagal ditutup di HP. Notif tugas biasa selalu punya judul, jadi aman.
+                            var sisaOS = await regOS.getNotifications();
+                            sisaOS.forEach(function (n) { if (typeof n.title === 'string' && n.title.trim() === '') n.close(); });
+                        }
                     } catch (e) { }
 
                     // Tandai perangkat ini: kelas apa & role apa. Dipakai buat ngirim notif per kelas.
