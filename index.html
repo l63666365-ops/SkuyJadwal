@@ -7112,6 +7112,18 @@
                 } catch (e) { /* pengingat gagal gak boleh ganggu app */ }
             }
 
+            // Tutup notif pengingat tugas pribadi (dipakai saat tanggal kumpulnya diedit). Pengingat baru
+            // (kalau tanggal barunya hari ini / besok) muncul sendiri di pengecekan berikutnya.
+            function tutupPengingatDeadlineLokal(t) {
+                try {
+                    if (!t || !('serviceWorker' in navigator)) return;
+                    navigator.serviceWorker.ready.then(async reg => {
+                        const tampil = await reg.getNotifications({ tag: 'deadline-' + kunciPengingat(t, false, null) });
+                        tampil.forEach(n => n.close());
+                    }).catch(() => { });
+                } catch (e) { }
+            }
+
             // Cek berkala selama app terbuka + tiap kali app dibuka lagi dari latar
             setInterval(() => cekPengingatDeadline(), 5 * 60 * 1000);
             document.addEventListener('visibilitychange', () => {
@@ -7139,6 +7151,9 @@
                         const tampil = await reg.getNotifications({ tag });
                         if (aksi === 'hapus') {
                             tampil.forEach(n => n.close());
+                            // notif pengingat tanggal kumpul tugas ini ikut ditutup
+                            const tampilDl = await reg.getNotifications({ tag: 'deadline-' + kunciPengingat(t, false, null) });
+                            tampilDl.forEach(n => n.close());
                             return;
                         }
                         if (aksi === 'ubah' && tampil.length === 0) return;
@@ -7300,6 +7315,9 @@
             }
 
             function deleteTaskCloud(id, event) {
+                // Tanggal kumpul tugas ini dibawa di catatan hapus, supaya Worker tahu notif
+                // pengingatnya perlu ikut ditutup walau tugasnya sudah lama.
+                const deadlineHapus = (cloudTasksCache && cloudTasksCache[id] && cloudTasksCache[id].deadline) || null;
                 const taskEl = event.target.closest('.task-item');
                 const label = (taskEl?.querySelector('.task-text')?.textContent || 'Tugas').trim();
                 if (taskEl) {
@@ -7316,7 +7334,10 @@
                         const dbRoot = firebaseTugasURL.replace(/\/tugas_cloud\/?$/, '');
                         await fetch(`${dbRoot}/tugas_hapus/${id}.json`, {
                             method: 'PUT',
-                            body: JSON.stringify({ kelas: userKelas, text: label.slice(0, 120), t: Date.now() })
+                            body: JSON.stringify(Object.assign(
+                                { kelas: userKelas, text: label.slice(0, 120), t: Date.now() },
+                                deadlineHapus ? { deadline: deadlineHapus } : {}
+                            ))
                         });
                     } catch (err) {
                         console.warn('Catatan hapus gagal ditulis', err);
@@ -7444,6 +7465,7 @@
             let editingTaskIsCloud = false;
             let editKeptImages = [];   // file lama yang masih dipertahankan
             let editNewImages = [];    // file baru yang mau ditambahkan (belum diupload)
+            let editingTaskDeadlineAwal = '';   // tanggal kumpul sebelum diedit (buat tahu apakah berubah)
 
             function openEditTask(id, isCloud) {
                 const allTasks = (activeTasksCache || []).concat(doneTasksCache || []);
@@ -7463,6 +7485,7 @@
                 document.getElementById('editTaskTimestamp').value = localStr;
                 document.getElementById('editTaskDeadline').value =
                     /^\d{4}-\d{2}-\d{2}$/.test(source.deadline || '') ? source.deadline : '';
+                editingTaskDeadlineAwal = /^\d{4}-\d{2}-\d{2}$/.test(source.deadline || '') ? source.deadline : '';
 
                 renderEditExistingFiles();
                 document.getElementById('editNewFilesPreview').innerHTML = '';
@@ -7717,14 +7740,20 @@
                     const dlVal = document.getElementById('editTaskDeadline').value;
                     const dlAda = /^\d{4}-\d{2}-\d{2}$/.test(dlVal);
                     updatedTask.deadline = dlAda ? dlVal : null;
+                    const dlBerubah = (dlAda ? dlVal : '') !== editingTaskDeadlineAwal;
 
                     if (editingTaskIsCloud) {
                         const userKelas = (localStorage.getItem("userKelas") || "UMUM").trim();
                         // updatedAt = tanda "baru diedit" buat Worker, supaya notif tugas ini di HP
                         // satu kelas ikut berubah. Cuma diisi saat EDIT (centang & geser urutan tidak).
+                        // dlUbah = sama dengan updatedAt, HANYA kalau tanggal kumpul ikut berubah di edit ini.
+                        // Worker memakainya buat menutup / memperbarui notif pengingat di HP satu kelas.
+                        const tsEdit = Date.now();
+                        const bodyEdit = { ...updatedTask, updatedAt: tsEdit };
+                        if (dlBerubah) bodyEdit.dlUbah = tsEdit;
                         await fetch(`${firebaseTugasURL}/${userKelas}/${editingTaskId}.json`, {
                             method: 'PATCH',
-                            body: JSON.stringify({ ...updatedTask, updatedAt: Date.now() })
+                            body: JSON.stringify(bodyEdit)
                         });
                     } else {
                         let tasks = JSON.parse(localStorage.getItem('mySchoolTasks')) || [];
@@ -7738,6 +7767,7 @@
                             tasks[actualIndex] = { ...lama, ...updatedTask, nid };
                             if (!dlAda) delete tasks[actualIndex].deadline;   // jangan simpan "deadline: null"
                             localStorage.setItem('mySchoolTasks', JSON.stringify(tasks));
+                            if (dlBerubah) tutupPengingatDeadlineLokal(tasks[actualIndex]);   // tanggal berubah -> notif pengingat lama ditutup
                             notifTugasLokal('ubah', tasks[actualIndex]);
                         }
                     }
