@@ -1810,6 +1810,100 @@
             box-sizing: border-box;
         }
 
+        /* ===== Tanggal dikumpulkan (deadline) tugas ===== */
+        .deadline-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 8px 0 2px;
+            font-size: calc(12px * var(--fs, 0.92));
+            color: var(--color-3);
+            font-weight: 700;
+        }
+
+        .deadline-row input[type="date"] {
+            flex: 1;
+            min-width: 0;
+            border-radius: 10px;
+            border: 1px solid var(--color-4);
+            padding: 6px 10px;
+            font-size: calc(12px * var(--fs, 0.92));
+            font-family: inherit;
+            color: var(--color-1);
+            background: transparent;
+            box-sizing: border-box;
+        }
+
+        .deadline-row .deadline-clear {
+            border: 1px solid var(--color-4);
+            background: transparent;
+            color: var(--color-3);
+            border-radius: 8px;
+            width: 28px;
+            height: 28px;
+            line-height: 1;
+            font-size: 16px;
+            cursor: pointer;
+            display: none;
+        }
+
+        .deadline-row.has-value .deadline-clear {
+            display: inline-block;
+        }
+
+        .edit-task-box input[type="date"] {
+            width: 100%;
+            border-radius: 10px;
+            border: 1px solid var(--color-4);
+            padding: 8px 10px;
+            font-size: calc(13px * var(--fs, 0.92));
+            color: var(--color-1);
+            background: transparent;
+            box-sizing: border-box;
+        }
+
+        .task-deadline {
+            display: inline-block;
+            align-self: flex-start;
+            margin: 5px 0 2px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: calc(10px * var(--fs, 0.92));
+            font-weight: 800;
+            color: var(--color-3);
+            border: 1px solid var(--color-4);
+            background: rgba(var(--color-3-rgb), 0.08);
+        }
+
+        .task-deadline.dl-soon {
+            color: #8a5a00;
+            border-color: #e0a800;
+            background: rgba(255, 193, 7, 0.18);
+        }
+
+        .task-deadline.dl-today {
+            color: #b3261e;
+            border-color: #e5534b;
+            background: rgba(229, 83, 75, 0.14);
+        }
+
+        .task-deadline.dl-late {
+            color: #b3261e;
+            border-color: #e5534b;
+            background: transparent;
+            text-decoration: line-through;
+            text-decoration-thickness: 1px;
+        }
+
+        .task-item.done .task-deadline {
+            opacity: 0.5;
+            text-decoration: none;
+        }
+
+        [data-theme="dark"] .task-deadline.dl-soon { color: #ffd479; }
+        [data-theme="dark"] .task-deadline.dl-today,
+        [data-theme="dark"] .task-deadline.dl-late { color: #ff8a82; }
+
         .edit-task-box input[type="datetime-local"] {
             width: 100%;
             border-radius: 10px;
@@ -3751,6 +3845,9 @@
                 accept="image/*,audio/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.rtf,.zip,.rar,.7z,.mp3,.mp4,.m4a,.mkv,.wav,.mov"
                 multiple onchange="previewEditFiles(this)">
 
+            <label for="editTaskDeadline">Dikumpulkan Tanggal <span style="font-weight:600; opacity:0.7;">(kosongkan kalau gak ada)</span></label>
+            <input type="date" id="editTaskDeadline">
+
             <label for="editTaskTimestamp">Dicatat Kapan</label>
             <input type="datetime-local" id="editTaskTimestamp">
 
@@ -4012,6 +4109,13 @@
                             <button type="button" class="fmt-btn" data-fmt="ol" tabindex="-1" aria-label="Daftar angka" title="Daftar angka">1.</button>
                             <button type="button" class="fmt-btn" data-fmt="al" tabindex="-1" aria-label="Daftar huruf" title="Daftar huruf">a.</button>
                         </div>
+                    </div>
+
+                    <div class="deadline-row" id="taskDeadlineRow">
+                        <label for="taskDeadline" style="white-space:nowrap;">📅 Dikumpulkan</label>
+                        <input type="date" id="taskDeadline" oninput="onDeadlineInput('taskDeadlineRow', this)">
+                        <button type="button" class="deadline-clear" aria-label="Hapus tanggal kumpul"
+                            onclick="clearDeadlineInput('taskDeadline', 'taskDeadlineRow')">×</button>
                     </div>
 
                     <div class="task-search-wrap">
@@ -6131,6 +6235,7 @@
                     }
                 }
                 let localTasks = JSON.parse(localStorage.getItem('mySchoolTasks')) || [];
+                cekPengingatDeadline(cloudTasks, localTasks, personalChecks);
                 // Kalau semua yang mempengaruhi tampilan daftar tugas sama persis dengan render
                 // terakhir, gak usah bangun ulang seluruh daftar (bangun ulang = reflow + gambar
                 // dimuat ulang + scroll keganggu). Yang mau maksa render ulang cukup set
@@ -6613,6 +6718,7 @@
 </div>
         <div style="display: flex; flex-direction: column; flex-grow: 1;">
             <span class="task-text">${processedText}</span>
+            ${deadlineChipHtml(t)}
             <span class="task-date" style="display: block; margin-bottom: 0;">${formatLengkap}</span>
 <span class="task-date" style="opacity: 0.6; font-style: italic; display: block; margin-top: 1px;">(${waktuRelatif})</span>
         </div>
@@ -6883,6 +6989,135 @@
                 }
             }
 
+            // ===== TANGGAL DIKUMPULKAN (DEADLINE) + PENGINGAT =====
+            // Tugas boleh punya field "deadline" berformat "YYYY-MM-DD" (opsional). Tugas tanpa
+            // deadline gak pernah dinotif pengingat. Pengingat dikirim dua tahap:
+            //   H-1   -> mulai jam JAM_GANTI_HARI (sore) hari sebelumnya: "Besok dikumpulkan"
+            //   Hari-H -> mulai jam JAM_PENGINGAT_PAGI: "Hari ini dikumpulkan"
+            // Tiap tahap cuma muncul SEKALI per tugas (dicatat di localStorage 'deadlineNotified').
+            // Catatan: pengingat ini jalan saat app dibuka / lagi aktif di latar. Pengingat ke
+            // HP yang appnya lagi ditutup (push) harus dikirim dari Worker (cron), lihat catatan.
+            var JAM_PENGINGAT_PAGI = 6;
+            // Nanti kalau Worker sudah ngirim push pengingat buat tugas kelas, ubah jadi true biar
+            // pengingat tugas KELAS gak dobel (pengingat tugas pribadi tetap jalan dari sini).
+            var PENGINGAT_KELAS_VIA_WORKER = true;
+
+            function parseDeadline(str) {
+                const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(str || ''));
+                if (!m) return null;
+                const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+                return isNaN(d.getTime()) ? null : d;
+            }
+
+            // Selisih hari kalender dari hari ini ke deadline (0 = hari ini, 1 = besok, -1 = kemarin)
+            function selisihHariDeadline(deadlineStr) {
+                const d = parseDeadline(deadlineStr);
+                if (!d) return null;
+                const now = new Date();
+                const awalHariIni = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                return Math.round((d.getTime() - awalHariIni.getTime()) / 86400000);
+            }
+
+            function deadlineChipHtml(t) {
+                const d = parseDeadline(t && t.deadline);
+                if (!d) return '';
+                const sel = selisihHariDeadline(t.deadline);
+                const tgl = d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+                let ket = '', kelas = '';
+                if (sel === 0) { ket = 'hari ini'; kelas = 'dl-today'; }
+                else if (sel === 1) { ket = 'besok'; kelas = 'dl-soon'; }
+                else if (sel > 1 && sel <= 3) { ket = sel + ' hari lagi'; kelas = 'dl-soon'; }
+                else if (sel > 3) { ket = sel + ' hari lagi'; }
+                else { ket = 'lewat ' + Math.abs(sel) + ' hari'; kelas = 'dl-late'; }
+                return `<span class="task-deadline ${t.done ? '' : kelas}">📅 Kumpul: ${tgl} • ${ket}</span>`;
+            }
+
+            function onDeadlineInput(rowId, input) {
+                const row = document.getElementById(rowId);
+                if (row) row.classList.toggle('has-value', !!input.value);
+            }
+
+            function clearDeadlineInput(inputId, rowId) {
+                const input = document.getElementById(inputId);
+                if (input) input.value = '';
+                const row = document.getElementById(rowId);
+                if (row) row.classList.remove('has-value');
+            }
+
+            // Kunci unik tugas buat catatan "sudah dinotif"
+            function kunciPengingat(t, isCloud, id) {
+                return isCloud ? 'c-' + id : 'p-' + (t.nid || ('ts' + t.timestamp));
+            }
+
+            function cekPengingatDeadline(cloudTasks, localTasks, personalChecks) {
+                try {
+                    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+                    if (localStorage.getItem('notifEnabled') === 'false') return;
+                    if (!('serviceWorker' in navigator)) return;
+                    cloudTasks = cloudTasks || cloudTasksCache || {};
+                    localTasks = localTasks || JSON.parse(localStorage.getItem('mySchoolTasks')) || [];
+                    personalChecks = personalChecks || JSON.parse(localStorage.getItem('personalTaskChecks')) || {};
+
+                    const jam = new Date().getHours();
+                    const sudah = JSON.parse(localStorage.getItem('deadlineNotified') || '{}');
+                    const hariIniKey = new Date().toISOString().slice(0, 10);
+                    const antri = [];
+
+                    function proses(t, isCloud, id) {
+                        if (!t || !parseDeadline(t.deadline)) return;
+                        if (t.done || (isCloud && personalChecks[id] === true)) return;   // sudah dikerjakan -> gak usah diingatkan
+                        if (isCloud && PENGINGAT_KELAS_VIA_WORKER) return;
+                        const sel = selisihHariDeadline(t.deadline);
+                        let tahap = null;
+                        if (sel === 1 && jam >= JAM_GANTI_HARI) tahap = 'h1';
+                        else if (sel === 0 && jam >= JAM_PENGINGAT_PAGI) tahap = 'h0';
+                        if (!tahap) return;
+                        const catat = kunciPengingat(t, isCloud, id) + '|' + t.deadline + '|' + tahap;
+                        if (sudah[catat]) return;
+                        antri.push({ t, tahap, catat, tag: 'deadline-' + kunciPengingat(t, isCloud, id) });
+                    }
+
+                    Object.keys(cloudTasks).forEach(id => proses(cloudTasks[id], true, id));
+                    localTasks.forEach(t => proses(t, false, null));
+                    if (!antri.length) return;
+
+                    const kelas = (localStorage.getItem('userKelas') || '').trim();
+                    navigator.serviceWorker.ready.then(async reg => {
+                        for (const a of antri) {
+                            const teks = String(typeof plainTaskText === 'function' ? plainTaskText(a.t.text) : (a.t.text || ''))
+                                .replace(/\s+/g, ' ').trim();
+                            const isi = teks ? (teks.length > 120 ? teks.slice(0, 119).trimEnd() + '…' : teks)
+                                             : 'Ada lampiran tugas.';
+                            const judul = (a.tahap === 'h0' ? '⏰ Dikumpulkan HARI INI' : '📌 Dikumpulkan BESOK')
+                                + (kelas ? ' • ' + kelas : '');
+                            try {
+                                await reg.showNotification(judul, {
+                                    body: isi,
+                                    icon: './icon-192.png',
+                                    tag: a.tag,            // tahap H-1 lalu hari-H saling menggantikan, gak numpuk
+                                    renotify: true,
+                                    data: { url: './index.html' }
+                                });
+                                sudah[a.catat] = hariIniKey;
+                            } catch (e) { /* gagal tampil -> dicoba lagi di pengecekan berikutnya */ }
+                        }
+                        // Bersihin catatan lama (> 30 hari) biar localStorage gak membengkak
+                        const batas = Date.now() - 30 * 86400000;
+                        Object.keys(sudah).forEach(k => {
+                            const tglCatat = Date.parse(sudah[k]);
+                            if (!isNaN(tglCatat) && tglCatat < batas) delete sudah[k];
+                        });
+                        localStorage.setItem('deadlineNotified', JSON.stringify(sudah));
+                    }).catch(() => { });
+                } catch (e) { /* pengingat gagal gak boleh ganggu app */ }
+            }
+
+            // Cek berkala selama app terbuka + tiap kali app dibuka lagi dari latar
+            setInterval(() => cekPengingatDeadline(), 5 * 60 * 1000);
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') cekPengingatDeadline();
+            });
+
             // ===== NOTIF TUGAS PRIBADI (siswa biasa) =====
             // Tugas siswa biasa cuma disimpan di HP-nya sendiri, jadi notifnya juga cuma muncul di
             // HP itu (beda dengan tugas sekretaris yang dikirim ke satu kelas lewat push Worker).
@@ -6967,6 +7202,10 @@
                         done: false,
                         timestamp: Date.now()
                     };
+                    // Tanggal dikumpulkan (opsional). Kosong = field-nya gak ditulis sama sekali,
+                    // jadi tugas tanpa tanggal kumpul gak akan pernah dinotif pengingat.
+                    const deadlineVal = (document.getElementById('taskDeadline') || {}).value || '';
+                    if (/^\d{4}-\d{2}-\d{2}$/.test(deadlineVal)) newTask.deadline = deadlineVal;
                     if (role === 'sekretaris') {
                         await fetch(`${firebaseTugasURL}/${userKelas}.json`, {
                             method: 'POST',
@@ -6983,6 +7222,7 @@
                     }
                     input.value = "";
                     input.style.height = '';
+                    clearDeadlineInput('taskDeadline', 'taskDeadlineRow');
                     cancelImage();
                     window.lastTasksData = "";
                     loadTasks();
@@ -7221,6 +7461,8 @@
                 const pad = n => String(n).padStart(2, '0');
                 const localStr = `${ts.getFullYear()}-${pad(ts.getMonth() + 1)}-${pad(ts.getDate())}T${pad(ts.getHours())}:${pad(ts.getMinutes())}`;
                 document.getElementById('editTaskTimestamp').value = localStr;
+                document.getElementById('editTaskDeadline').value =
+                    /^\d{4}-\d{2}-\d{2}$/.test(source.deadline || '') ? source.deadline : '';
 
                 renderEditExistingFiles();
                 document.getElementById('editNewFilesPreview').innerHTML = '';
@@ -7471,6 +7713,10 @@
                     const finalImages = editKeptImages.concat(uploadedFiles);
                     // Pakai PATCH (bukan PUT) biar field lain kayak "done" gak ikut ke-reset.
                     const updatedTask = { text: textVal, images: finalImages, timestamp: newTimestamp };
+                    // Tanggal dikumpulkan: kosong = dihapus. Di Firebase, PATCH dengan null = hapus field.
+                    const dlVal = document.getElementById('editTaskDeadline').value;
+                    const dlAda = /^\d{4}-\d{2}-\d{2}$/.test(dlVal);
+                    updatedTask.deadline = dlAda ? dlVal : null;
 
                     if (editingTaskIsCloud) {
                         const userKelas = (localStorage.getItem("userKelas") || "UMUM").trim();
@@ -7490,6 +7736,7 @@
                             // Kunci pengenal notif SEBELUM timestamp ikut berubah, biar notif lamanya ketemu
                             const nid = lama.nid || ('ts' + lama.timestamp);
                             tasks[actualIndex] = { ...lama, ...updatedTask, nid };
+                            if (!dlAda) delete tasks[actualIndex].deadline;   // jangan simpan "deadline: null"
                             localStorage.setItem('mySchoolTasks', JSON.stringify(tasks));
                             notifTugasLokal('ubah', tasks[actualIndex]);
                         }
