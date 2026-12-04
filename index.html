@@ -4948,105 +4948,9 @@
             // perlu nyentuh Google Sheets/Apps Script. Key = tanggal format YYYY-MM-DD.
             // "tipe" harus salah satu key yang ada di EVENT_META di bawah.
             // Kalau ada revisi kalender/tahun ajaran baru, tinggal update dua tabel ini.
-            const KALENDER_AKADEMIK = {
-                // --- Libur Akhir Semester (awal Juli 2026, sebelum tahun ajaran mulai) ---
-                "2026-07-01": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2026-07-02": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2026-07-03": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2026-07-06": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2026-07-07": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2026-07-08": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2026-07-09": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2026-07-10": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2026-07-13": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2026-07-14": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2026-07-15": { tipe: "libur", label: "Libur Akhir Semester" },
-                // --- Upacara Bendera semester ganjil ---
-                "2026-08-17": { tipe: "upacara", label: "Upacara HUT Kemerdekaan RI" },
-                "2026-10-01": { tipe: "upacara", label: "Upacara Hari Kesaktian Pancasila" },
-                "2026-10-28": { tipe: "upacara", label: "Upacara Hari Sumpah Pemuda" },
-                "2026-11-10": { tipe: "upacara", label: "Upacara Hari Pahlawan" },
-                // --- Penilaian Sumatif Tengah Semester (PTS) ganjil ---
-                "2026-09-21": { tipe: "pts", label: "Penilaian Sumatif Tengah Semester" },
-                "2026-09-22": { tipe: "pts", label: "Penilaian Sumatif Tengah Semester" },
-                "2026-09-23": { tipe: "pts", label: "Penilaian Sumatif Tengah Semester" },
-                "2026-09-24": { tipe: "pts", label: "Penilaian Sumatif Tengah Semester" },
-                "2026-09-25": { tipe: "pts", label: "Penilaian Sumatif Tengah Semester" },
-                // --- Penilaian Sumatif Akhir Semester (PAS) ganjil ---
-                "2026-11-30": { tipe: "pas", label: "Penilaian Sumatif Akhir Semester" },
-                "2026-12-01": { tipe: "pas", label: "Penilaian Sumatif Akhir Semester" },
-                "2026-12-02": { tipe: "pas", label: "Penilaian Sumatif Akhir Semester" },
-                "2026-12-03": { tipe: "pas", label: "Penilaian Sumatif Akhir Semester" },
-                "2026-12-04": { tipe: "pas", label: "Penilaian Sumatif Akhir Semester" },
-                "2026-12-07": { tipe: "pas", label: "Penilaian Sumatif Akhir Semester" },
-                // --- Penyerahan Raport semester ganjil ---
-                "2026-12-18": { tipe: "raport", label: "Penyerahan Raport" },
-                // --- Libur Akhir Semester ganjil (Natal & Tahun Baru) ---
-                "2026-12-21": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2026-12-22": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2026-12-23": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2026-12-24": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2026-12-25": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2026-12-28": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2026-12-29": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2026-12-30": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2026-12-31": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2027-01-01": { tipe: "libur", label: "Libur Akhir Semester" },
-                // --- Perkiraan Awal Puasa ---
-                "2027-02-10": { tipe: "puasa", label: "Perkiraan Awal Puasa" },
-                // --- Cuti Bersama & Hari Raya Idul Fitri ---
-                "2027-03-09": { tipe: "cuti", label: "Cuti Bersama" },
-                "2027-03-10": { tipe: "lebaran", label: "Hari Raya Idul Fitri" },
-                "2027-03-11": { tipe: "lebaran", label: "Hari Raya Idul Fitri" },
-                "2027-03-12": { tipe: "cuti", label: "Cuti Bersama" },
-                // --- Penilaian Sumatif Tengah Semester (PTS) genap ---
-                "2027-03-22": { tipe: "pts", label: "Penilaian Sumatif Tengah Semester" },
-                "2027-03-23": { tipe: "pts", label: "Penilaian Sumatif Tengah Semester" },
-                "2027-03-24": { tipe: "pts", label: "Penilaian Sumatif Tengah Semester" },
-                "2027-03-25": { tipe: "pts", label: "Penilaian Sumatif Tengah Semester" },
-                // --- Asesmen Sumatif Akhir Jenjang (ASAJ) ---
-                "2027-03-29": { tipe: "asaj", label: "Asesmen Sumatif Akhir Jenjang" },
-                "2027-03-30": { tipe: "asaj", label: "Asesmen Sumatif Akhir Jenjang" },
-                "2027-03-31": { tipe: "asaj", label: "Asesmen Sumatif Akhir Jenjang" },
-                // --- Upacara Bendera semester genap ---
-                "2027-04-21": { tipe: "upacara", label: "Upacara Hari Kartini" },
-                "2027-05-20": { tipe: "upacara", label: "Upacara Hari Kebangkitan Nasional" },
-                "2027-06-01": { tipe: "upacara", label: "Upacara Hari Lahir Pancasila" },
-                // --- Penilaian Sumatif Akhir Semester (PAS) genap ---
-                "2027-05-31": { tipe: "pas", label: "Penilaian Sumatif Akhir Semester" },
-                "2027-06-02": { tipe: "pas", label: "Penilaian Sumatif Akhir Semester" },
-                "2027-06-03": { tipe: "pas", label: "Penilaian Sumatif Akhir Semester" },
-                "2027-06-04": { tipe: "pas", label: "Penilaian Sumatif Akhir Semester" },
-                // --- Penyerahan Raport semester genap (kenaikan kelas) ---
-                "2027-06-18": { tipe: "raport", label: "Penyerahan Raport" },
-                // --- Libur Akhir Semester genap ---
-                "2027-06-21": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2027-06-22": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2027-06-23": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2027-06-24": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2027-06-25": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2027-06-28": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2027-07-01": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2027-07-02": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2027-07-05": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2027-07-06": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2027-07-07": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2027-07-08": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2027-07-09": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2027-07-12": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2027-07-13": { tipe: "libur", label: "Libur Akhir Semester" },
-                "2027-07-14": { tipe: "libur", label: "Libur Akhir Semester" },
-                // --- Tanggal merah nasional (hari kerja, gak ada ikon khusus di kalender
-                // tapi tulisannya merah). Sabtu/Minggu gak perlu dimasukin sini karena
-                // otomatis udah kehandle sebagai libur mingguan. ---
-                "2026-08-25": { tipe: "merah", label: "Hari Libur Nasional" },
-                "2027-01-05": { tipe: "merah", label: "Hari Libur Nasional" },
-                "2027-03-08": { tipe: "merah", label: "Hari Libur Nasional" },
-                "2027-03-26": { tipe: "merah", label: "Hari Libur Nasional" },
-                "2027-04-02": { tipe: "merah", label: "Hari Libur Nasional" },
-                "2027-05-06": { tipe: "merah", label: "Hari Libur Nasional" },
-                "2027-05-17": { tipe: "merah", label: "Hari Libur Nasional" }
-            };
+            // SEMENTARA KOSONG: app mengikuti jadwal pelajaran biasa, tanpa banner ujian/libur/upacara.
+            // (Data kalender 2026/2027 disimpan terpisah di kalender-2026-2027.json.)
+            const KALENDER_AKADEMIK = {};
 
             // URL maskot yang dipakai pas jadwal mapel disembunyikan
             const MASCOT_LIBUR_URL = "https://i.ibb.co.com/nMhV4WP1/91139f2f2b71db55948b0bbf8bce9ca2.png";
@@ -8343,9 +8247,6 @@
                 localStorage.removeItem('userKelas');
                 localStorage.removeItem('role');
                 sessionStorage.removeItem('adminViewingKelas'); // ← TAMBAH INI
-                if (window._swReg) {
-                    window._swReg.active?.postMessage({ type: 'STOP_NOTIF' });
-                }
                 window.location.href = 'login.html';
             }
 
@@ -8396,11 +8297,15 @@
                 // Isi notif: nama mapel/status TANPA countdown (biar isinya statis, tidak bunyi terus)
                 // Countdown tetap tampil di layar app seperti biasa
 
+                // Tag SAMA dengan topic push dari Worker ("status-<KELAS>"), jadi notif dari app dan dari
+                // Worker saling menimpa di HP, bukan muncul dobel.
+                const tagStatus = 'status-' + String(localStorage.getItem('userKelas') || '').trim().toUpperCase().replace(/\s+/g, '');
+
                 try {
                     const notif = new Notification(judulBersih, {
                         body: isi,
                         icon: './icon-192.png',
-                        tag: 'skuy-status',
+                        tag: tagStatus,
                         renotify: true,
                         silent: false
                     });
@@ -8414,7 +8319,7 @@
                         reg.showNotification(judulBersih, {
                             body: isi,
                             icon: './icon-192.png',
-                            tag: 'skuy-status',
+                            tag: tagStatus,
                             renotify: true,
                             silent: false
                         }).catch(() => { });
