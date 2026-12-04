@@ -329,12 +329,109 @@ function togglePassword() {
     }
 }
 
-function handleLogin() {
-    const email = document.getElementById('username').value.toLowerCase();
+// ───────────────────────────────────────────────────────────────────────────
+//  LOGIN
+//  - Admin & sekretaris: HARUS pakai password, diperiksa Firebase Authentication di server
+//    (bukan di kode ini). Cuma 19 email persis di daftar STAF yang diterima.
+//  - Siswa: masih lewat nomor induk di email (belum terverifikasi). Login siswa tercatat
+//    dengan tanda terverifikasi = false.
+// ───────────────────────────────────────────────────────────────────────────
+const SKUY_API_KEY = 'AIzaSyD9DLASyeGb1To7NcNdtgGmQUzUEbeTX2I';
+const SKUY_DB = 'https://jadwal-19962-default-rtdb.asia-southeast1.firebasedatabase.app';
+const DOMAIN_SEKOLAH = '@smkn2sragen.sch.id';
+const KELAS_STAF = ['TKP 1', 'TKP 2', 'DPIB 1', 'DPIB 2', 'TP 1', 'TP 2', 'TP 3', 'TP 4',
+    'TKR 1', 'TKR 2', 'TKR 3', 'TKR 4', 'TITL 1', 'TITL 2', 'TITL 3', 'TITL 4', 'TKJ 1', 'TKJ 2'];
+const STAF = {};
+STAF['admin' + DOMAIN_SEKOLAH] = { role: 'admin', kelas: 'ADMIN' };
+KELAS_STAF.forEach(function (k) {
+    STAF['sek' + k.toLowerCase().replace(/\s+/g, '') + DOMAIN_SEKOLAH] = { role: 'sekretaris', kelas: k };
+});
+
+function tampilkanError(pesan) {
+    const errorBox = document.getElementById('errorBox');
+    errorBox.innerText = pesan;
+    errorBox.style.display = 'block';
+}
+
+function setTombol(sibuk) {
+    const btn = document.getElementById('loginBtn');
+    btn.disabled = sibuk;
+    btn.innerText = sibuk ? 'Memeriksa...' : 'Akses Jadwal';
+}
+
+function pesanAuth(kode) {
+    kode = String(kode || '');
+    if (/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(kode)) return 'Email atau password salah.';
+    if (/TOO_MANY_ATTEMPTS/.test(kode)) return 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.';
+    if (/USER_DISABLED/.test(kode)) return 'Akun ini dinonaktifkan. Hubungi admin.';
+    return 'Gagal masuk (' + (kode || 'tidak diketahui') + '). Coba lagi.';
+}
+
+// Catat login ke Firebase. Dengan idToken = tercatat TERVERIFIKASI; tanpa token = tidak terverifikasi.
+async function catatLogin(email, kelas, role, idToken) {
+    try {
+        const q = idToken ? '?auth=' + encodeURIComponent(idToken) : '';
+        await Promise.race([
+            fetch(SKUY_DB + '/aktivitas.json' + q, {
+                method: 'POST',
+                body: JSON.stringify({
+                    email: email, kelas: kelas, role: role, aksi: 'login',
+                    terverifikasi: !!idToken, waktu: { '.sv': 'timestamp' }
+                })
+            }),
+            new Promise(function (r) { setTimeout(r, 2500); })   // jangan bikin login macet kalau jaringan lambat
+        ]);
+    } catch (e) { /* gagal nyatat gak boleh menghalangi login */ }
+}
+
+function bersihkanSesiAuth() {
+    ['authVerified', 'authUid', 'authIdToken', 'authRefreshToken', 'authExpiry'].forEach(function (k) {
+        localStorage.removeItem(k);
+    });
+}
+
+async function loginStaf(email, password, staf) {
+    if (!password) {
+        tampilkanError('Password wajib diisi untuk akun ini.');
+        return;
+    }
+    setTombol(true);
+    try {
+        const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + SKUY_API_KEY, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: email, password: password, returnSecureToken: true })
+        });
+        const d = await r.json();
+        if (!r.ok) {
+            tampilkanError(pesanAuth(d && d.error && d.error.message));
+            return;
+        }
+        localStorage.setItem('role', staf.role);
+        localStorage.setItem('userKelas', staf.kelas);
+        localStorage.setItem('userEmail', email);
+        localStorage.setItem('authVerified', 'true');
+        localStorage.setItem('authUid', d.localId);
+        localStorage.setItem('authIdToken', d.idToken);
+        localStorage.setItem('authRefreshToken', d.refreshToken);
+        localStorage.setItem('authExpiry', String(Date.now() + Number(d.expiresIn || 3600) * 1000));
+        localStorage.setItem('isLoggedIn', 'true');
+        await catatLogin(email, staf.kelas, staf.role, d.idToken);
+        window.location.href = './index.html';
+    } catch (e) {
+        tampilkanError('Gagal terhubung ke server. Cek internet lalu coba lagi.');
+    } finally {
+        setTombol(false);
+    }
+}
+
+async function handleLogin() {
+    const email = document.getElementById('username').value.trim().toLowerCase();
+    const password = document.getElementById('password').value;
     const errorBox = document.getElementById('errorBox');
     errorBox.style.display = 'none';
 
-    if (!email.endsWith("@smkn2sragen.sch.id")) {
+    if (!email.endsWith(DOMAIN_SEKOLAH)) {
         Swal.fire({
             title: 'Akses Ditolak!',
             text: 'Mohon gunakan email sekolah!',
@@ -358,25 +455,13 @@ function handleLogin() {
         return;
     }
 
-    if (email === "admin@smkn2sragen.sch.id") {
-        localStorage.setItem('role', 'admin');
-        localStorage.setItem('userKelas', 'ADMIN');
-        localStorage.setItem('isLoggedIn', 'true');
-        window.location.href = './index.html';
+    // Admin & sekretaris: wajib password, diperiksa Firebase
+    if (STAF[email]) {
+        await loginStaf(email, password, STAF[email]);
         return;
     }
 
-    if (email.startsWith('sek')) {
-        let rawKelas = email.replace('sek', '').split('@')[0];
-        let parts = rawKelas.match(/[a-z]+|\d+/gi);
-        let kelasFix = parts ? parts.join(' ').toUpperCase() : rawKelas.toUpperCase();
-
-        localStorage.setItem('role', 'sekretaris');
-        localStorage.setItem('userKelas', kelasFix);
-        localStorage.setItem('isLoggedIn', 'true');
-        window.location.href = './index.html';
-        return;
-    }
+    // Siswa: nomor induk di email menentukan kelas (belum terverifikasi)
     const idStr = email.split('@')[0];
     const id = parseInt(idStr);
     let kelas = "";
@@ -400,14 +485,16 @@ function handleLogin() {
     else if (id >= 12648 && id <= 12683) kelas = "TKJ 1";
     else if (id >= 12684 && id <= 12719) kelas = "TKJ 2";
 
-    if (kelas !== "") {
+    if (kelas !== "" && /^\d+$/.test(idStr)) {
+        bersihkanSesiAuth();
         localStorage.setItem('userKelas', kelas);
         localStorage.setItem('role', 'user');
+        localStorage.setItem('userEmail', email);
         localStorage.setItem('isLoggedIn', 'true');
+        await catatLogin(email, kelas, 'user', null);
         window.location.href = './index.html';
     } else {
-        errorBox.style.display = 'block';
-        errorBox.innerText = "Email yang Anda masukkan tidak terdaftar. Silakan coba lagi.";
+        tampilkanError("Email yang Anda masukkan tidak terdaftar. Silakan coba lagi.");
     }
 }
 
