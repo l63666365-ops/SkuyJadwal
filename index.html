@@ -4607,6 +4607,14 @@
             (function authCheck() {
                 if (localStorage.getItem('isLoggedIn') !== 'true') {
                     window.location.replace('login.html');
+                    return;
+                }
+                // Admin & sekretaris sekarang wajib login pakai password (sesi terverifikasi).
+                // Sesi lama yang dulu masuk tanpa password dipaksa login ulang.
+                const rl = localStorage.getItem('role');
+                if ((rl === 'admin' || rl === 'sekretaris') && localStorage.getItem('authVerified') !== 'true') {
+                    ['isLoggedIn', 'userKelas', 'role', 'userEmail'].forEach(k => localStorage.removeItem(k));
+                    window.location.replace('login.html');
                 }
             })();
 
@@ -8279,11 +8287,129 @@
                 });
             });
 
-            function logout() {
-                localStorage.removeItem('isLoggedIn');
-                localStorage.removeItem('userKelas');
-                localStorage.removeItem('role');
-                sessionStorage.removeItem('adminViewingKelas'); // ← TAMBAH INI
+            // ════════════════════════════════════════════════════════════════════
+            //  SESI TERVERIFIKASI + CATATAN AKTIVITAS (login / logout / online)
+            //  Admin & sekretaris masuk lewat Firebase Authentication (authVerified = 'true'),
+            //  jadi catatan mereka terverifikasi. Siswa masih tanpa verifikasi (terverifikasi = false).
+            // ════════════════════════════════════════════════════════════════════
+            const SKUY_API_KEY = 'AIzaSyD9DLASyeGb1To7NcNdtgGmQUzUEbeTX2I';
+            const SKUY_DB_ROOT = firebaseTugasURL.replace(/\/tugas_cloud\/?$/, '');
+
+            // Token Firebase yang masih berlaku (diperbarui otomatis). null kalau bukan sesi terverifikasi.
+            let skuyRefreshJalan = null;   // beberapa proses yang butuh token bareng cukup satu kali perbarui
+            async function skuyIdToken() {
+                if (localStorage.getItem('authVerified') !== 'true') return null;
+                const exp = Number(localStorage.getItem('authExpiry') || 0);
+                if (Date.now() < exp - 5 * 60 * 1000) return localStorage.getItem('authIdToken');
+                if (!skuyRefreshJalan) {
+                    skuyRefreshJalan = skuyPerbaruiToken().finally(() => { skuyRefreshJalan = null; });
+                }
+                return skuyRefreshJalan;
+            }
+
+            async function skuyPerbaruiToken() {
+                const rt = localStorage.getItem('authRefreshToken');
+                if (!rt) return null;
+                try {
+                    const r = await fetch('https://securetoken.googleapis.com/v1/token?key=' + SKUY_API_KEY, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(rt)
+                    });
+                    if (!r.ok) return null;
+                    const d = await r.json();
+                    localStorage.setItem('authIdToken', d.id_token);
+                    localStorage.setItem('authRefreshToken', d.refresh_token);
+                    localStorage.setItem('authExpiry', String(Date.now() + Number(d.expires_in || 3600) * 1000));
+                    return d.id_token;
+                } catch (e) { return null; }
+            }
+
+            // Kunci status online: uid untuk sesi terverifikasi, "nis_<nomor>" untuk siswa.
+            function skuyKunciOnline() {
+                if (localStorage.getItem('authVerified') === 'true') return localStorage.getItem('authUid') || null;
+                const email = localStorage.getItem('userEmail');
+                if (!email) return null;
+                return 'nis_' + email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '');
+            }
+
+            // Info pengguna + query auth (kosong untuk siswa). null kalau datanya belum lengkap.
+            async function skuyInfoSesi() {
+                const email = localStorage.getItem('userEmail');
+                if (!email) return null;
+                const verified = localStorage.getItem('authVerified') === 'true';
+                let q = '';
+                if (verified) {
+                    const t = await skuyIdToken();
+                    if (!t) return null;   // sesi terverifikasi tapi token gagal diperbarui: jangan mencatat sebagai "tidak terverifikasi"
+                    q = '?auth=' + encodeURIComponent(t);
+                }
+                return {
+                    q: q, verified: verified, email: email,
+                    kelas: localStorage.getItem('userKelas') || '',
+                    role: localStorage.getItem('role') || 'user'
+                };
+            }
+
+            async function skuyCatat(aksi) {
+                try {
+                    const i = await skuyInfoSesi();
+                    if (!i) return;
+                    await fetch(SKUY_DB_ROOT + '/aktivitas.json' + i.q, {
+                        method: 'POST', keepalive: true,
+                        body: JSON.stringify({
+                            email: i.email, kelas: i.kelas, role: i.role, aksi: aksi,
+                            terverifikasi: i.verified, waktu: { '.sv': 'timestamp' }
+                        })
+                    });
+                } catch (e) { }
+            }
+
+            // Detak "masih online": ditulis ulang tiap ~90 detik selama app terlihat.
+            async function skuyDetak() {
+                try {
+                    if (document.visibilityState !== 'visible') return;
+                    const kunci = skuyKunciOnline();
+                    const i = await skuyInfoSesi();
+                    if (!kunci || !i) return;
+                    await fetch(SKUY_DB_ROOT + '/online/' + encodeURIComponent(kunci) + '.json' + i.q, {
+                        method: 'PUT',
+                        body: JSON.stringify({
+                            email: i.email, kelas: i.kelas, role: i.role,
+                            terverifikasi: i.verified, terakhir: { '.sv': 'timestamp' }
+                        })
+                    });
+                } catch (e) { }
+            }
+
+            async function skuyHapusOnline() {
+                try {
+                    const kunci = skuyKunciOnline();
+                    const i = await skuyInfoSesi();
+                    if (!kunci || !i) return;
+                    await fetch(SKUY_DB_ROOT + '/online/' + encodeURIComponent(kunci) + '.json' + i.q, { method: 'DELETE', keepalive: true });
+                } catch (e) { }
+            }
+
+            if (localStorage.getItem('isLoggedIn') === 'true') {
+                skuyDetak();
+                setInterval(skuyDetak, 90 * 1000);
+                document.addEventListener('visibilitychange', () => {
+                    if (document.visibilityState === 'visible') skuyDetak();
+                });
+            }
+
+            async function logout() {
+                // Catat logout & hapus status online dulu (maksimal ~2 detik, supaya logout gak macet kalau offline)
+                try {
+                    await Promise.race([
+                        Promise.all([skuyCatat('logout'), skuyHapusOnline()]),
+                        new Promise(r => setTimeout(r, 2000))
+                    ]);
+                } catch (e) { }
+                ['isLoggedIn', 'userKelas', 'role', 'userEmail', 'authVerified', 'authUid',
+                    'authIdToken', 'authRefreshToken', 'authExpiry'].forEach(k => localStorage.removeItem(k));
+                sessionStorage.removeItem('adminViewingKelas');
                 window.location.href = 'login.html';
             }
 
