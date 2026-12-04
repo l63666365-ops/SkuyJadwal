@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Aktivitas - SkuyJadwal</title>
+    <style>
+        :root {
+            --bg: #e2e5f0;
+            --kartu: #ffffff;
+            --teks: #021024;
+            --samar: #5b6b86;
+            --garis: #d3d9e8;
+            --navy: #052659;
+            --hijau: #1b8a4b;
+            --kuning: #a86a00;
+            --merah: #b3261e;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--teks);
+            padding: 14px;
+            padding-top: calc(14px + env(safe-area-inset-top, 0px));
+        }
+
+        .wadah { max-width: 760px; margin: 0 auto; }
+        h1 { font-size: 20px; margin: 4px 0 2px; color: var(--navy); }
+        .sub { color: var(--samar); font-size: 13px; margin-bottom: 14px; }
+
+        .kartu {
+            background: var(--kartu);
+            border-radius: 16px;
+            padding: 14px;
+            margin-bottom: 12px;
+            box-shadow: 0 1px 3px rgba(5, 38, 89, .08);
+        }
+
+        label { font-size: 12px; font-weight: 700; color: var(--samar); display: block; margin: 8px 0 4px; }
+
+        input[type="text"], input[type="email"], input[type="password"] {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--garis);
+            font-size: 14px;
+            font-family: inherit;
+            color: var(--teks);
+            background: #fff;
+        }
+
+        button {
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            border: none;
+            border-radius: 10px;
+            padding: 9px 14px;
+            cursor: pointer;
+            background: var(--navy);
+            color: #fff;
+        }
+
+        button.pucat { background: #eef1f9; color: var(--navy); }
+        button:disabled { opacity: .6; }
+
+        .baris { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .rapat { justify-content: space-between; }
+        .galat { color: var(--merah); font-size: 13px; margin-top: 8px; display: none; }
+
+        .ringkas { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+        .angka { background: #eef1f9; border-radius: 12px; padding: 8px 12px; font-size: 12px; color: var(--samar); }
+        .angka b { display: block; font-size: 20px; color: var(--navy); }
+
+        .tab { display: flex; gap: 6px; margin-bottom: 10px; }
+        .tab button { background: #eef1f9; color: var(--navy); }
+        .tab button.aktif { background: var(--navy); color: #fff; }
+
+        .item {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--garis);
+            font-size: 13px;
+        }
+
+        .item:last-child { border-bottom: none; }
+        .email { font-weight: 700; word-break: break-all; }
+        .meta { color: var(--samar); font-size: 12px; margin-top: 2px; }
+        .waktu { text-align: right; color: var(--samar); font-size: 12px; white-space: nowrap; }
+
+        .lencana {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 800;
+            border-radius: 999px;
+            padding: 2px 7px;
+            margin-left: 4px;
+            vertical-align: middle;
+        }
+
+        .ok { background: #dff3e7; color: var(--hijau); }
+        .belum { background: #fdeccf; color: var(--kuning); }
+        .masuk { color: var(--hijau); font-weight: 800; }
+        .keluar { color: var(--merah); font-weight: 800; }
+        .kosong { color: var(--samar); text-align: center; padding: 18px 0; font-size: 13px; }
+        .catatan { color: var(--samar); font-size: 11px; line-height: 1.5; margin-top: 4px; }
+    </style>
+</head>
+
+<body>
+    <div class="wadah">
+        <a href="./index.html" style="font-size:13px; font-weight:700; color:var(--navy); text-decoration:none;">&larr; Kembali ke app</a>
+        <h1>Aktivitas SkuyJadwal</h1>
+        <div class="sub">Siapa yang sedang online, serta riwayat login dan logout.</div>
+
+        <!-- Masuk admin -->
+        <div class="kartu" id="panelMasuk" style="display:none;">
+            <b>Masuk sebagai admin</b>
+            <label for="email">Email</label>
+            <input type="email" id="email" value="admin@smkn2sragen.sch.id" autocomplete="username">
+            <label for="sandi">Password</label>
+            <input type="password" id="sandi" autocomplete="current-password">
+            <div class="baris" style="margin-top:12px;">
+                <button id="btnMasuk" onclick="masuk()">Masuk</button>
+            </div>
+            <div class="galat" id="galatMasuk"></div>
+        </div>
+
+        <!-- Isi -->
+        <div id="panelIsi" style="display:none;">
+            <div class="kartu">
+                <div class="baris rapat">
+                    <span id="statusMuat" class="meta">Memuat...</span>
+                    <span class="baris">
+                        <button class="pucat" onclick="muat()">Muat ulang</button>
+                        <button class="pucat" onclick="keluar()">Keluar</button>
+                    </span>
+                </div>
+                <div class="ringkas" id="ringkas"></div>
+                <div class="galat" id="galatIsi"></div>
+            </div>
+
+            <div class="kartu">
+                <div class="tab">
+                    <button id="tabOnline" class="aktif" onclick="pilihTab('online')">Online</button>
+                    <button id="tabRiwayat" onclick="pilihTab('riwayat')">Riwayat</button>
+                </div>
+                <input type="text" id="cari" placeholder="Cari email atau kelas..." oninput="gambar()">
+                <label style="display:flex; gap:6px; align-items:center; margin-top:10px; font-weight:600;">
+                    <input type="checkbox" id="hanyaVerif" onchange="gambar()"> Hanya yang terverifikasi
+                </label>
+                <div id="daftar"></div>
+                <div class="catatan">
+                    Terverifikasi = sudah login lewat Firebase (admin &amp; sekretaris). Belum terverifikasi = siswa
+                    yang masuk lewat nomor induk: emailnya bisa saja diketik orang lain, jadi anggap sebagai petunjuk,
+                    bukan bukti. "Online" berarti ada detak dalam 3 menit terakhir.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_KEY = 'AIzaSyD9DLASyeGb1To7NcNdtgGmQUzUEbeTX2I';
+        const DB = 'https://jadwal-19962-default-rtdb.asia-southeast1.firebasedatabase.app';
+        const EMAIL_ADMIN = 'admin@smkn2sragen.sch.id';
+        const BATAS_ONLINE_MS = 3 * 60 * 1000;
+
+        let tabAktif = 'online';
+        let dataOnline = {};
+        let dataRiwayat = [];
+        let refreshJalan = null;
+
+        function el(id) { return document.getElementById(id); }
+        function simpanSesi(d) {
+            localStorage.setItem('authVerified', 'true');
+            localStorage.setItem('authUid', d.localId || d.user_id || '');
+            localStorage.setItem('authIdToken', d.idToken || d.id_token);
+            localStorage.setItem('authRefreshToken', d.refreshToken || d.refresh_token);
+            localStorage.setItem('authExpiry', String(Date.now() + Number(d.expiresIn || d.expires_in || 3600) * 1000));
+        }
+
+        async function perbaruiToken() {
+            const rt = localStorage.getItem('authRefreshToken');
+            if (!rt) return null;
+            try {
+                const r = await fetch('https://securetoken.googleapis.com/v1/token?key=' + API_KEY, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(rt)
+                });
+                if (!r.ok) return null;
+                const d = await r.json();
+                simpanSesi(d);
+                return d.id_token;
+            } catch (e) { return null; }
+        }
+
+        async function ambilToken() {
+            if (localStorage.getItem('authVerified') !== 'true') return null;
+            const exp = Number(localStorage.getItem('authExpiry') || 0);
+            if (Date.now() < exp - 5 * 60 * 1000) return localStorage.getItem('authIdToken');
+            if (!refreshJalan) refreshJalan = perbaruiToken().finally(() => { refreshJalan = null; });
+            return refreshJalan;
+        }
+
+        function tampil(panel) {
+            el('panelMasuk').style.display = panel === 'masuk' ? 'block' : 'none';
+            el('panelIsi').style.display = panel === 'isi' ? 'block' : 'none';
+        }
+
+        async function masuk() {
+            const email = el('email').value.trim().toLowerCase();
+            const sandi = el('sandi').value;
+            const galat = el('galatMasuk');
+            galat.style.display = 'none';
+            if (email !== EMAIL_ADMIN) { galat.textContent = 'Halaman ini hanya untuk admin.'; galat.style.display = 'block'; return; }
+            if (!sandi) { galat.textContent = 'Password wajib diisi.'; galat.style.display = 'block'; return; }
+            el('btnMasuk').disabled = true;
+            try {
+                const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + API_KEY, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: email, password: sandi, returnSecureToken: true })
+                });
+                const d = await r.json();
+                if (!r.ok) {
+                    galat.textContent = /INVALID|NOT_FOUND/.test(String(d.error && d.error.message)) ? 'Email atau password salah.' : 'Gagal masuk: ' + (d.error && d.error.message);
+                    galat.style.display = 'block';
+                    return;
+                }
+                simpanSesi(d);
+                localStorage.setItem('adminEmail', email);
+                el('sandi').value = '';
+                tampil('isi');
+                muat();
+            } catch (e) {
+                galat.textContent = 'Gagal terhubung ke server.';
+                galat.style.display = 'block';
+            } finally {
+                el('btnMasuk').disabled = false;
+            }
+        }
+
+        function keluar() {
+            ['authVerified', 'authUid', 'authIdToken', 'authRefreshToken', 'authExpiry', 'adminEmail'].forEach(k => localStorage.removeItem(k));
+            tampil('masuk');
+        }
+
+        async function ambilJson(path, token, query) {
+            const r = await fetch(DB + path + '.json?auth=' + encodeURIComponent(token) + (query || ''));
+            if (!r.ok) {
+                const e = new Error('HTTP ' + r.status);
+                e.status = r.status;
+                throw e;
+            }
+            return r.json();
+        }
+
+        async function muat() {
+            const galat = el('galatIsi');
+            galat.style.display = 'none';
+            el('statusMuat').textContent = 'Memuat...';
+            const token = await ambilToken();
+            if (!token) { keluar(); return; }
+            try {
+                const [on, rw] = await Promise.all([
+                    ambilJson('/online', token),
+                    ambilJson('/aktivitas', token, '&orderBy=%22%24key%22&limitToLast=300')
+                ]);
+                dataOnline = on || {};
+                dataRiwayat = Object.values(rw || {}).sort((a, b) => (b.waktu || 0) - (a.waktu || 0));
+                el('statusMuat').textContent = 'Diperbarui ' + new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB';
+                gambar();
+            } catch (e) {
+                el('statusMuat').textContent = 'Gagal memuat';
+                galat.textContent = e.status === 401
+                    ? 'Ditolak Firebase (401). Pastikan Rules sudah dipublish dan kamu masuk sebagai ' + EMAIL_ADMIN + '.'
+                    : 'Gagal memuat data (' + e.message + ').';
+                galat.style.display = 'block';
+            }
+        }
+
+        function pilihTab(t) {
+            tabAktif = t;
+            el('tabOnline').classList.toggle('aktif', t === 'online');
+            el('tabRiwayat').classList.toggle('aktif', t === 'riwayat');
+            gambar();
+        }
+
+        function lencana(terverifikasi) {
+            return terverifikasi
+                ? '<span class="lencana ok">✓ terverifikasi</span>'
+                : '<span class="lencana belum">belum terverifikasi</span>';
+        }
+
+        function esc(t) {
+            return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        function wib(ms) {
+            return new Date(ms).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+        }
+
+        function lalu(ms) {
+            const m = Math.round((Date.now() - ms) / 60000);
+            if (m < 1) return 'baru saja';
+            if (m < 60) return m + ' menit lalu';
+            return Math.round(m / 60) + ' jam lalu';
+        }
+
+        function gambar() {
+            const cari = el('cari').value.trim().toLowerCase();
+            const hanyaVerif = el('hanyaVerif').checked;
+            const cocok = x => (!hanyaVerif || x.terverifikasi === true)
+                && (!cari || String(x.email || '').toLowerCase().includes(cari) || String(x.kelas || '').toLowerCase().includes(cari));
+
+            const sekarang = Date.now();
+            const online = Object.values(dataOnline).filter(x => x && sekarang - (x.terakhir || 0) <= BATAS_ONLINE_MS)
+                .sort((a, b) => (b.terakhir || 0) - (a.terakhir || 0));
+
+            const perKelas = {};
+            online.forEach(x => { perKelas[x.kelas || '-'] = (perKelas[x.kelas || '-'] || 0) + 1; });
+            el('ringkas').innerHTML =
+                '<div class="angka"><b>' + online.length + '</b>online sekarang</div>' +
+                '<div class="angka"><b>' + dataRiwayat.filter(x => x.aksi === 'login').length + '</b>login (300 catatan terakhir)</div>' +
+                Object.keys(perKelas).sort().map(k => '<div class="angka"><b>' + perKelas[k] + '</b>' + esc(k) + '</div>').join('');
+
+            let html = '';
+            if (tabAktif === 'online') {
+                const list = online.filter(cocok);
+                html = list.length ? list.map(x =>
+                    '<div class="item"><div><div class="email">' + esc(x.email) + lencana(x.terverifikasi) + '</div>' +
+                    '<div class="meta">' + esc(x.kelas) + ' · ' + esc(x.role) + '</div></div>' +
+                    '<div class="waktu">' + lalu(x.terakhir) + '</div></div>').join('')
+                    : '<div class="kosong">Tidak ada yang online.</div>';
+            } else {
+                const list = dataRiwayat.filter(cocok);
+                html = list.length ? list.map(x =>
+                    '<div class="item"><div><div class="email">' + esc(x.email) + lencana(x.terverifikasi) + '</div>' +
+                    '<div class="meta">' + esc(x.kelas) + ' · ' + esc(x.role) + '</div></div>' +
+                    '<div class="waktu"><span class="' + (x.aksi === 'login' ? 'masuk' : 'keluar') + '">' + (x.aksi === 'login' ? 'Login' : 'Logout') + '</span><br>' + wib(x.waktu) + '</div></div>').join('')
+                    : '<div class="kosong">Belum ada catatan.</div>';
+            }
+            el('daftar').innerHTML = html;
+        }
+
+        (async function mulai() {
+            const token = await ambilToken();
+            const adminTersimpan = localStorage.getItem('adminEmail') === EMAIL_ADMIN || localStorage.getItem('userEmail') === EMAIL_ADMIN;
+            if (token && adminTersimpan) {
+                tampil('isi');
+                muat();
+            } else {
+                tampil('masuk');
+            }
+            // Muat ulang otomatis tiap 30 detik selama halaman isi tampil
+            setInterval(() => { if (el('panelIsi').style.display === 'block') muat(); }, 30000);
+        })();
+    </script>
+</body>
+
+</html>
