@@ -4948,9 +4948,46 @@
             // perlu nyentuh Google Sheets/Apps Script. Key = tanggal format YYYY-MM-DD.
             // "tipe" harus salah satu key yang ada di EVENT_META di bawah.
             // Kalau ada revisi kalender/tahun ajaran baru, tinggal update dua tabel ini.
-            // SEMENTARA KOSONG: app mengikuti jadwal pelajaran biasa, tanpa banner ujian/libur/upacara.
-            // (Data kalender 2026/2027 disimpan terpisah di kalender-2026-2027.json.)
-            const KALENDER_AKADEMIK = {};
+            // Kalender sekarang dibaca dari Firebase node "kalender" (diganti lewat console Firebase,
+            // Import JSON), bukan hardcode lagi. Salinan terakhir disimpan di localStorage supaya
+            // tetap ada saat offline. Kalau node-nya kosong / gagal dibaca, app memakai jadwal biasa.
+            let KALENDER_AKADEMIK = {};
+            const KALENDER_CACHE_KEY = 'kalenderCache';
+            let kalenderTerakhirDimuat = 0;
+
+            function bersihkanKalender(data) {
+                const hasil = {};
+                if (!data || typeof data !== 'object') return hasil;
+                Object.keys(data).forEach(tgl => {
+                    const e = data[tgl];
+                    if (/^\d{4}-\d{2}-\d{2}$/.test(tgl) && e && typeof e.tipe === 'string' && typeof e.label === 'string' && e.label) {
+                        hasil[tgl] = { tipe: e.tipe, label: e.label };
+                    }
+                });
+                return hasil;
+            }
+
+            try { KALENDER_AKADEMIK = bersihkanKalender(JSON.parse(localStorage.getItem(KALENDER_CACHE_KEY) || 'null')); } catch (e) { }
+
+            async function muatKalender() {
+                try {
+                    const root = firebaseTugasURL.replace(/\/tugas_cloud\/?$/, '');
+                    const r = await fetch(root + '/kalender.json');
+                    if (!r.ok) return;   // ditolak / gagal -> tetap pakai salinan terakhir
+                    const data = bersihkanKalender(await r.json());
+                    kalenderTerakhirDimuat = Date.now();
+                    const baru = JSON.stringify(data);
+                    if (baru === JSON.stringify(KALENDER_AKADEMIK)) return;
+                    KALENDER_AKADEMIK = data;
+                    localStorage.setItem(KALENDER_CACHE_KEY, baru);
+                    if (typeof updateStatus === 'function') updateStatus();
+                    if (typeof renderSchedule === 'function') renderSchedule();
+                } catch (e) { /* offline: pakai salinan terakhir */ }
+            }
+            muatKalender();
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible' && Date.now() - kalenderTerakhirDimuat > 60 * 60 * 1000) muatKalender();
+            });
 
             // URL maskot yang dipakai pas jadwal mapel disembunyikan
             const MASCOT_LIBUR_URL = "https://i.ibb.co.com/nMhV4WP1/91139f2f2b71db55948b0bbf8bce9ca2.png";
