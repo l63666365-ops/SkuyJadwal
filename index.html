@@ -7178,7 +7178,7 @@
                     const deadlineVal = (document.getElementById('taskDeadline') || {}).value || '';
                     if (/^\d{4}-\d{2}-\d{2}$/.test(deadlineVal)) newTask.deadline = deadlineVal;
                     if (role === 'sekretaris') {
-                        await fetch(`${firebaseTugasURL}/${userKelas}.json`, {
+                        await skuyTulis(`${firebaseTugasURL}/${userKelas}.json`, {
                             method: 'POST',
                             body: JSON.stringify(newTask)
                         });
@@ -7201,6 +7201,7 @@
                 } catch (error) {
                     console.error("Gagal:", error);
                     closeUploadAlert();
+                    if (error && error.skuyAuth) return;   // alert "sesi habis / tidak punya izin" sudah ditampilkan skuyTulis
                     showAlert("Waduh Error!", "Gagal upload. Pastikan file tidak terlalu besar.");
                 }
             }
@@ -7233,10 +7234,18 @@
                 taskEl.classList.add('slide-down');
                 setTimeout(async () => {
                     if (role === 'sekretaris') {
-                        await fetch(`${firebaseTugasURL}/${userKelas}/${id}.json`, {
-                            method: 'PATCH',
-                            body: JSON.stringify({ done: isNowDone })
-                        });
+                        try {
+                            await skuyTulis(`${firebaseTugasURL}/${userKelas}/${id}.json`, {
+                                method: 'PATCH',
+                                body: JSON.stringify({ done: isNowDone })
+                            });
+                        } catch (err) {
+                            console.error('Gagal centang tugas', err);
+                            if (!err.skuyAuth) showAlert('Waduh', 'Centang gagal disimpan. Coba lagi ya.');
+                            window.lastTasksData = "";
+                            loadTasks();
+                            return;
+                        }
                         let personalChecks = JSON.parse(localStorage.getItem('personalTaskChecks')) || {};
                         delete personalChecks[id];
                         localStorage.setItem('personalTaskChecks', JSON.stringify(personalChecks));
@@ -7288,7 +7297,7 @@
                     // gagal gak boleh menghalangi penghapusan tugasnya.
                     try {
                         const dbRoot = firebaseTugasURL.replace(/\/tugas_cloud\/?$/, '');
-                        await fetch(`${dbRoot}/tugas_hapus/${id}.json`, {
+                        await skuyTulis(`${dbRoot}/tugas_hapus/${id}.json`, {
                             method: 'PUT',
                             body: JSON.stringify(Object.assign(
                                 { kelas: userKelas, text: label.slice(0, 120), t: Date.now() },
@@ -7299,7 +7308,7 @@
                         console.warn('Catatan hapus gagal ditulis', err);
                     }
                     try {
-                        await fetch(`${firebaseTugasURL}/${userKelas}/${id}.json`, { method: 'DELETE' });
+                        await skuyTulis(`${firebaseTugasURL}/${userKelas}/${id}.json`, { method: 'DELETE' });
                     } catch (err) {
                         console.error('Gagal hapus tugas', err);
                     }
@@ -7707,7 +7716,7 @@
                         const tsEdit = Date.now();
                         const bodyEdit = { ...updatedTask, updatedAt: tsEdit };
                         if (dlBerubah) bodyEdit.dlUbah = tsEdit;
-                        await fetch(`${firebaseTugasURL}/${userKelas}/${editingTaskId}.json`, {
+                        await skuyTulis(`${firebaseTugasURL}/${userKelas}/${editingTaskId}.json`, {
                             method: 'PATCH',
                             body: JSON.stringify(bodyEdit)
                         });
@@ -7735,6 +7744,7 @@
                 } catch (error) {
                     console.error("Gagal edit tugas:", error);
                     closeUploadAlert();
+                    if (error && error.skuyAuth) return;   // alert sudah ditampilkan skuyTulis
                     showAlert("Waduh Error!", "Gagal simpan perubahan. Coba lagi ya.");
                 }
             }
@@ -7935,13 +7945,13 @@
                 if (Object.keys(patchBody).length === 0) return;
 
                 try {
-                    await fetch(`${firebaseTugasURL}/${userKelas}.json`, {
+                    await skuyTulis(`${firebaseTugasURL}/${userKelas}.json`, {
                         method: 'PATCH',
                         body: JSON.stringify(patchBody)
                     });
                 } catch (err) {
                     console.error('Gagal simpan urutan tugas', err);
-                    showAlert('Waduh', 'Urutan gagal disimpan, coba geser lagi ya');
+                    if (!err.skuyAuth) showAlert('Waduh', 'Urutan gagal disimpan, coba geser lagi ya');
                     window.lastTasksData = "";
                     loadTasks();
                 }
@@ -8398,6 +8408,33 @@
                 } catch (e) { }
             }
 
+            // ── Menulis ke tugas_cloud / tugas_hapus ────────────────────────────────
+            // Rules Firebase sekarang cuma mengizinkan admin dan sekretaris kelas yang bersangkutan
+            // (dicek dari email di token login). Semua penulisan lewat sini: otomatis membawa token,
+            // dan kalau ditolak server (token habis / bukan sekretaris kelas ini) pengguna diberi tahu.
+            function skuyGalatSesi() {
+                showAlert('Sesi Habis', 'Login kamu sudah kedaluwarsa atau akun ini tidak punya izin untuk kelas ini. Keluar lalu login lagi ya.');
+            }
+
+            async function skuyTulis(url, init) {
+                const token = await skuyIdToken();
+                if (!token) {
+                    skuyGalatSesi();
+                    const e = new Error('SESI_HABIS');
+                    e.skuyAuth = true;
+                    throw e;
+                }
+                const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'auth=' + encodeURIComponent(token), init);
+                if (r.status === 401 || r.status === 403) {
+                    skuyGalatSesi();
+                    const e = new Error('DITOLAK_' + r.status);
+                    e.skuyAuth = true;
+                    throw e;
+                }
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r;
+            }
+
             if (localStorage.getItem('isLoggedIn') === 'true') {
                 skuyDetak();
                 setInterval(skuyDetak, 90 * 1000);
@@ -8456,6 +8493,11 @@
                 if (!notifEnabled) return;   // ← TAMBAH INI
                 if (!('Notification' in window) || Notification.permission !== 'granted') return;
                 if (!judul) return;
+
+                // Kalau perangkat ini sudah berlangganan push (OneSignal), notif status & Persiapan Besok
+                // dikirim Worker. App TIDAK menampilkan versinya sendiri: teksnya beda dan bakal menimpa
+                // notif dari Worker (tag-nya sama), apalagi tiap app dibuka.
+                if (localStorage.getItem('skuyPushAktif') === '1') return;
 
                 // Ekstrak nama mapel/status dari judul (hapus bagian countdown)
                 const judulBersih = judul.replace(/\(berakhir[^)]*\)/gi, '').replace(/\(mulai[^)]*\)/gi, '').trim();
@@ -8810,6 +8852,14 @@
                         // Izin sudah diberikan sebelumnya (mis. dari versi app lama) -> daftarkan langganannya
                         OneSignal.User.PushSubscription.optIn();
                     }
+
+                    // Catat apakah perangkat ini berlangganan push (dipakai tampilkanNotif() supaya
+                    // app gak menimpa notif dari Worker dengan versinya sendiri)
+                    var catatPushAktif = function () {
+                        try { localStorage.setItem('skuyPushAktif', OneSignal.User.PushSubscription.optedIn ? '1' : '0'); } catch (e) { }
+                    };
+                    catatPushAktif();
+                    OneSignal.User.PushSubscription.addEventListener('change', catatPushAktif);
                 } catch (e) {
                     console.warn('[Push] OneSignal gagal init:', e);
                 }
