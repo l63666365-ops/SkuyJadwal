@@ -8512,6 +8512,14 @@
                     .then(reg => {
                         // Paksa cek update SW setiap halaman dibuka
                         reg.update();
+                        // Bersihin sisa notif buatan app versi lama (tag "skuy-status" / "status-<KELAS>").
+                        // Notif status sekarang cuma dari Worker, jadi sisa-sisa ini gak boleh nyangkut di HP.
+                        try {
+                            var kls = (localStorage.getItem('userKelas') || '').trim().toUpperCase().replace(/\s+/g, '');
+                            ['skuy-status', 'status-' + kls].forEach(function (tg) {
+                                reg.getNotifications({ tag: tg }).then(function (l) { l.forEach(function (n) { n.close(); }); }).catch(function () { });
+                            });
+                        } catch (e) { }
                     })
                     .catch(() => { });
             }
