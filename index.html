@@ -8489,55 +8489,10 @@
                 }
             }
 
-            function tampilkanNotif(judul, isi) {
-                if (!notifEnabled) return;   // ← TAMBAH INI
-                if (!('Notification' in window) || Notification.permission !== 'granted') return;
-                if (!judul) return;
-
-                // Kalau perangkat ini sudah berlangganan push (OneSignal), notif status & Persiapan Besok
-                // dikirim Worker. App TIDAK menampilkan versinya sendiri: teksnya beda dan bakal menimpa
-                // notif dari Worker (tag-nya sama), apalagi tiap app dibuka.
-                if (localStorage.getItem('skuyPushAktif') === '1') return;
-
-                // Ekstrak nama mapel/status dari judul (hapus bagian countdown)
-                const judulBersih = judul.replace(/\(berakhir[^)]*\)/gi, '').replace(/\(mulai[^)]*\)/gi, '').trim();
-
-                // Hanya kirim notif saat mapel/status BERGANTI — tidak kirim ulang selama masih mapel sama
-                if (judulBersih === lastNotifMapel) return;
-                lastNotifMapel = judulBersih;
-
-                // Isi notif: nama mapel/status TANPA countdown (biar isinya statis, tidak bunyi terus)
-                // Countdown tetap tampil di layar app seperti biasa
-
-                // Tag SAMA dengan topic push dari Worker ("status-<KELAS>"), jadi notif dari app dan dari
-                // Worker saling menimpa di HP, bukan muncul dobel.
-                const tagStatus = 'status-' + String(localStorage.getItem('userKelas') || '').trim().toUpperCase().replace(/\s+/g, '');
-
-                try {
-                    const notif = new Notification(judulBersih, {
-                        body: isi,
-                        icon: './icon-192.png',
-                        tag: tagStatus,
-                        renotify: true,
-                        silent: false
-                    });
-                    lastNotifRef = notif; // simpan referensi biar bisa ditutup saat OFF
-                    return;
-                } catch (e) { /* lanjut ke cara 2 */ }
-
-                // Cara 2: lewat SW (fallback)
-                if ('serviceWorker' in navigator) {
-                    navigator.serviceWorker.ready.then(reg => {
-                        reg.showNotification(judulBersih, {
-                            body: isi,
-                            icon: './icon-192.png',
-                            tag: tagStatus,
-                            renotify: true,
-                            silent: false
-                        }).catch(() => { });
-                    }).catch(() => { });
-                }
-            }
+            // Notif status pelajaran, Persiapan Besok, Libur Akhir Pekan, dan acara kalender sekarang
+            // HANYA dikirim Worker (push), jadi app tidak menampilkan notif sendiri lagi. Fungsi ini
+            // dibiarkan ada (kosong) karena masih dipanggil dari updateStatus().
+            function tampilkanNotif(judul, isi) { }
 
             function mulaiNotif() {
                 if (!('Notification' in window)) return;
@@ -8852,14 +8807,6 @@
                         // Izin sudah diberikan sebelumnya (mis. dari versi app lama) -> daftarkan langganannya
                         OneSignal.User.PushSubscription.optIn();
                     }
-
-                    // Catat apakah perangkat ini berlangganan push (dipakai tampilkanNotif() supaya
-                    // app gak menimpa notif dari Worker dengan versinya sendiri)
-                    var catatPushAktif = function () {
-                        try { localStorage.setItem('skuyPushAktif', OneSignal.User.PushSubscription.optedIn ? '1' : '0'); } catch (e) { }
-                    };
-                    catatPushAktif();
-                    OneSignal.User.PushSubscription.addEventListener('change', catatPushAktif);
                 } catch (e) {
                     console.warn('[Push] OneSignal gagal init:', e);
                 }
