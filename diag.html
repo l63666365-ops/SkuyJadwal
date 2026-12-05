@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Diagnostik Notifikasi - SkuyJadwal</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 14px; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #e2e5f0; color: #021024; }
+        .wadah { max-width: 640px; margin: 0 auto; }
+        h1 { font-size: 19px; margin: 4px 0 4px; color: #052659; }
+        p.sub { margin: 0 0 12px; color: #5b6b86; font-size: 13px; line-height: 1.5; }
+        .tombol { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+        button { font: inherit; font-weight: 700; font-size: 14px; border: none; border-radius: 12px; padding: 12px 14px; background: #052659; color: #fff; text-align: left; }
+        button.pucat { background: #fff; color: #052659; border: 1.5px solid #c1d3ea; }
+        button small { display: block; font-weight: 500; opacity: .8; font-size: 12px; margin-top: 2px; }
+        pre { background: #fff; border-radius: 12px; padding: 12px; font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; margin: 0; }
+        a { color: #052659; font-weight: 700; font-size: 13px; text-decoration: none; }
+    </style>
+</head>
+
+<body>
+    <div class="wadah">
+        <a href="./index.html">&larr; Kembali ke app</a>
+        <h1>Diagnostik Notifikasi</h1>
+        <p class="sub">Buka halaman ini di HP yang bermasalah (idealnya dari aplikasi SkuyJadwal yang terpasang), lalu tekan tombol di bawah satu per satu dan kirim screenshot isi kotak hasil.</p>
+
+        <div class="tombol">
+            <button id="bMuat" class="pucat">Muat ulang info perangkat</button>
+            <button id="bOS">Tes notif LANGSUNG dari service worker OneSignal<small>Tanpa lewat push sama sekali. Kalau ini muncul, HP sanggup nampilin notif.</small></button>
+            <button id="bSW">Tes notif LANGSUNG dari sw.js (app)<small>Pembanding: service worker yang lain.</small></button>
+            <button id="bIzin" class="pucat">Minta izin notifikasi ulang</button>
+        </div>
+
+        <pre id="hasil">Memuat...</pre>
+    </div>
+
+    <script>
+        var out = document.getElementById('hasil');
+        var lines = [];
+
+        function jam() { return new Date().toLocaleTimeString('id-ID', { hour12: false }); }
+        function tulis(t) { lines.push(t); out.textContent = lines.join('\n'); }
+        function reset() { lines = []; out.textContent = ''; }
+        function mask(url) {
+            try {
+                var u = new URL(url);
+                return u.host + '/…' + url.slice(-8);
+            } catch (e) { return String(url).slice(0, 12) + '…'; }
+        }
+
+        async function muatInfo() {
+            reset();
+            tulis('[' + jam() + '] INFO PERANGKAT');
+            var ua = navigator.userAgent || '';
+            var m = /Chrome\/([\d.]+)/.exec(ua);
+            tulis('Browser     : ' + (m ? 'Chrome ' + m[1] : ua.slice(0, 60)) + (/Android/i.test(ua) ? ' (Android)' : ''));
+            var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+            tulis('Mode        : ' + (standalone ? 'aplikasi terpasang (standalone)' : 'tab browser biasa'));
+            tulis('Online      : ' + (navigator.onLine ? 'ya' : 'TIDAK'));
+            tulis('Izin notif  : ' + (('Notification' in window) ? Notification.permission : 'tidak didukung'));
+
+            tulis('');
+            tulis('DATA APP (localStorage)');
+            ['isLoggedIn', 'role', 'userKelas', 'notifEnabled', 'authVerified'].forEach(function (k) {
+                var v = null;
+                try { v = localStorage.getItem(k); } catch (e) { }
+                tulis('  ' + k.padEnd(13) + ': ' + (v === null ? '(kosong)' : v));
+            });
+
+            tulis('');
+            tulis('SERVICE WORKER');
+            if (!('serviceWorker' in navigator)) { tulis('  service worker tidak didukung'); return; }
+            var base = location.pathname.replace(/[^\/]*$/, '');
+            var regs = [];
+            try { regs = await navigator.serviceWorker.getRegistrations(); } catch (e) { tulis('  gagal baca: ' + e.message); return; }
+            regs = regs.filter(function (r) { return new URL(r.scope).pathname.indexOf(base) === 0; });
+            if (!regs.length) tulis('  (tidak ada service worker terdaftar untuk app ini)');
+            for (var i = 0; i < regs.length; i++) {
+                var r = regs[i];
+                var sw = r.active || r.waiting || r.installing;
+                tulis('  #' + (i + 1) + ' scope   : ' + new URL(r.scope).pathname);
+                tulis('     status  : ' + (r.active ? 'aktif (' + r.active.state + ')' : (r.waiting ? 'menunggu' : (r.installing ? 'memasang' : 'TIDAK AKTIF'))));
+                tulis('     skrip   : ' + (sw ? new URL(sw.scriptURL).pathname : '-'));
+                try {
+                    var sub = await r.pushManager.getSubscription();
+                    if (sub) {
+                        tulis('     langganan push: ADA → ' + mask(sub.endpoint) + (sub.expirationTime ? ' (kedaluwarsa ' + new Date(sub.expirationTime).toLocaleString('id-ID') + ')' : ''));
+                    } else {
+                        tulis('     langganan push: TIDAK ADA  ← push gak mungkin sampai ke service worker ini');
+                    }
+                } catch (e) { tulis('     langganan push: gagal dicek (' + e.message + ')'); }
+                try {
+                    var tampil = await r.getNotifications();
+                    tulis('     notif yang sedang tampil: ' + tampil.length + (tampil.length ? ' → ' + tampil.slice(0, 5).map(function (n) { return '"' + (n.title || '(kosong)') + '"' + (n.tag ? ' [' + n.tag + ']' : ''); }).join(', ') : ''));
+                } catch (e) { tulis('     notif yang sedang tampil: gagal dicek'); }
+            }
+        }
+
+        async function tesDari(cari) {
+            tulis('');
+            tulis('[' + jam() + '] TES NOTIF LANGSUNG (' + cari.nama + ')');
+            if (!('Notification' in window) || Notification.permission !== 'granted') {
+                tulis('  GAGAL: izin notifikasi = ' + (('Notification' in window) ? Notification.permission : 'tidak didukung') + '. Tekan "Minta izin notifikasi ulang" dulu.');
+                return;
+            }
+            var base = location.pathname.replace(/[^\/]*$/, '');
+            var regs = (await navigator.serviceWorker.getRegistrations()).filter(function (r) { return new URL(r.scope).pathname.indexOf(base) === 0; });
+            var reg = regs.find(cari.cocok);
+            if (!reg) { tulis('  GAGAL: service worker-nya tidak ditemukan.'); return; }
+            try {
+                await reg.showNotification('🧪 Tes ' + cari.nama, {
+                    body: 'Kalau kamu lihat ini di panel notifikasi, HP sanggup nampilin notif.',
+                    tag: 'diag-' + Date.now(),
+                    icon: './icon-192.png'
+                });
+                tulis('  Perintah tampilkan notif BERHASIL dijalankan. Tarik panel notifikasi: ada "🧪 Tes ' + cari.nama + '"?');
+            } catch (e) {
+                tulis('  GAGAL menampilkan: ' + e.name + ' - ' + e.message);
+            }
+        }
+
+        document.getElementById('bMuat').onclick = muatInfo;
+        document.getElementById('bOS').onclick = function () {
+            tesDari({ nama: 'dari SW OneSignal', cocok: function (r) { return new URL(r.scope).pathname.indexOf('/onesignal/') !== -1; } });
+        };
+        document.getElementById('bSW').onclick = function () {
+            tesDari({ nama: 'dari sw.js', cocok: function (r) { return new URL(r.scope).pathname.indexOf('/onesignal/') === -1; } });
+        };
+        document.getElementById('bIzin').onclick = async function () {
+            tulis('');
+            tulis('[' + jam() + '] MINTA IZIN');
+            try {
+                var hasil = await Notification.requestPermission();
+                tulis('  Hasil: ' + hasil);
+            } catch (e) { tulis('  GAGAL: ' + e.message); }
+        };
+
+        muatInfo();
+    </script>
+</body>
+
+</html>
