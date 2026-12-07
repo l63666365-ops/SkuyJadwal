@@ -128,6 +128,9 @@ self.addEventListener('push', function (event) {
 
     // Dari sini: ini push "hapus". Cegah OneSignal ikut menampilkannya.
     event.stopImmediatePropagation();
+    
+    // DEBUG: Log push "hapus" diterima
+    console.log('[SkuyJadwal] Push hapus diterima, topic:', topic);
 
     // Isi tugas yang dihapus (sama dengan isi notif "Tugas baru"-nya), buat cadangan pencocokan.
     var isi = '';
@@ -135,6 +138,8 @@ self.addEventListener('push', function (event) {
 
     var tagAsli = '';                      // tag yang dipakai OneSignal di HP = MD5 dari topic
     try { tagAsli = md5(topic); } catch (e) { }
+    
+    console.log('[SkuyJadwal] Tag asli (MD5):', tagAsli, '| Isi notif:', isi.slice(0, 50));
 
     event.waitUntil((async function () {
         function tunggu(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
@@ -156,31 +161,65 @@ self.addEventListener('push', function (event) {
             return kosong(n) || n.tag === topic || (tagAsli && n.tag === tagAsli) || samaIsi(n);
         }
 
-        // 1) Notif kosong dengan tag ASLI: kalau tag itu benar, dia langsung menimpa notif tugasnya,
-        //    jadi cukup menutup satu notif ini untuk menghilangkan keduanya.
-        try {
-            await self.registration.showNotification(' ', {
-                tag: tagAsli || topic,
-                silent: true,
-                renotify: false,
-                requireInteraction: false
-            });
-        } catch (e) { }
-
-        // 2) Tutup berulang selama ~12 detik. Objek notif yang pernah ketemu DISIMPAN dan di-close()
-        //    lagi tiap putaran, karena notif kosong yang muncul terlambat di Android gak lagi
-        //    kelihatan di daftar Chrome padahal masih nongol di layar.
+        // STRATEGI BARU: Langsung tutup semua notif yang cocok TANPA bikin notif kosong dulu.
+        // Notif kosong malah nyangkut kalau timing-nya gak pas. Langsung brute-force close aja.
         var simpan = [];
-        var jadwal = [500, 1200, 2000, 3000, 4500, 6000, 8000, 10000, 12000];
+        var jadwal = [0, 400, 900, 1500, 2300, 3500, 5000, 7000, 9500, 12000, 15000];
         var mulai = Date.now();
+        
         for (var i = 0; i < jadwal.length; i++) {
             await tunggu(Math.max(0, jadwal[i] - (Date.now() - mulai)));
             try {
                 var semua = await self.registration.getNotifications();
-                semua.filter(sasaran).forEach(function (n) { if (simpan.indexOf(n) === -1) simpan.push(n); });
-            } catch (e) { }
+                console.log('[SkuyJadwal] Iterasi', i, '- Total notif:', semua.length);
+                
+                // Tambah semua notif yang cocok ke simpanan
+                semua.filter(sasaran).forEach(function (n) { 
+                    if (simpan.indexOf(n) === -1) {
+                        console.log('[SkuyJadwal] Ketemu notif sasaran:', n.title, '| tag:', n.tag);
+                        simpan.push(n);
+                    }
+                });
+                
+                // Kalau nggak ada notif kosong di simpanan & ada notif tugas yang cocok,
+                // bikin notif kosong sekali buat override (tapi langsung di-close di iterasi berikutnya)
+                var adaKosong = simpan.some(kosong);
+                var adaTugas = simpan.some(function(n) { return !kosong(n); });
+                if (!adaKosong && adaTugas && i === 0) {
+                    console.log('[SkuyJadwal] Bikin notif kosong pengganti dengan tag:', tagAsli || topic);
+                    try {
+                        await self.registration.showNotification(' ', {
+                            tag: tagAsli || topic,
+                            silent: true,
+                            renotify: false,
+                            requireInteraction: false
+                        });
+                    } catch (e) { 
+                        console.error('[SkuyJadwal] Gagal bikin notif kosong:', e);
+                    }
+                }
+            } catch (e) { 
+                console.error('[SkuyJadwal] Error iterasi', i, ':', e);
+            }
+            
+            // Tutup semua notif yang pernah ketemu
+            console.log('[SkuyJadwal] Menutup', simpan.length, 'notif...');
             simpan.forEach(function (n) { try { n.close(); } catch (e) { } });
         }
+        
+        // Final cleanup: tutup lagi semua yang masih nyangkut
+        try {
+            var sisa = await self.registration.getNotifications();
+            console.log('[SkuyJadwal] Final cleanup - sisa notif:', sisa.length);
+            sisa.filter(sasaran).forEach(function (n) { 
+                console.log('[SkuyJadwal] Tutup sisa:', n.title, '| tag:', n.tag);
+                try { n.close(); } catch (e) { } 
+            });
+        } catch (e) { 
+            console.error('[SkuyJadwal] Error final cleanup:', e);
+        }
+        
+        console.log('[SkuyJadwal] Proses hapus selesai');
     })());
 });
 
