@@ -95,6 +95,24 @@ function md5(str) {
 // Langsung aktif begitu terpasang (gak nunggu semua tab ditutup).
 self.addEventListener('install', function () { self.skipWaiting(); });
 
+// TAMBAHAN: Pas service worker aktif (misal: app dibuka setelah lama ditutup), cek apa ada
+// notif "hapus" yang nyangkut dan belum diproses. Ini backup kalau push event-nya telat.
+self.addEventListener('activate', function (event) {
+    event.waitUntil(
+        self.clients.claim().then(function () {
+            // Proses notif "hapus" yang mungkin nyangkut (kalau ada)
+            return self.registration.getNotifications().then(function (notifs) {
+                // Tutup notif kosong yang nyangkut (judul cuma spasi)
+                notifs.forEach(function (n) {
+                    if (n.title && n.title.trim() === '') {
+                        try { n.close(); } catch (e) {}
+                    }
+                });
+            });
+        })
+    );
+});
+
 self.addEventListener('push', function (event) {
     var topic = '';
     var teks = '';
@@ -149,11 +167,11 @@ self.addEventListener('push', function (event) {
             });
         } catch (e) { }
 
-        // 2) Tutup berulang selama ~10 detik. Objek notif yang pernah ketemu DISIMPAN dan di-close()
+        // 2) Tutup berulang selama ~12 detik. Objek notif yang pernah ketemu DISIMPAN dan di-close()
         //    lagi tiap putaran, karena notif kosong yang muncul terlambat di Android gak lagi
         //    kelihatan di daftar Chrome padahal masih nongol di layar.
         var simpan = [];
-        var jadwal = [900, 1600, 2400, 3500, 5000, 7000, 9500];
+        var jadwal = [500, 1200, 2000, 3000, 4500, 6000, 8000, 10000, 12000];
         var mulai = Date.now();
         for (var i = 0; i < jadwal.length; i++) {
             await tunggu(Math.max(0, jadwal[i] - (Date.now() - mulai)));
