@@ -4043,7 +4043,7 @@
                 <div class="schedule-cards" id="scheduleCards" style="width: 100%;"></div>
 
                 <div class="schedule-grid" id="main-grid" style="width: 100%; display: none;">
-                    <div class="grid-header">Mapel</div>
+                    <div class="grid-header">Mapel / Guru</div>
                     <div class="grid-header">Jam</div>
                     <div class="grid-header">Ruang</div>
                     <div class="grid-column" id="col-mapel"></div>
@@ -4941,22 +4941,7 @@
             // sheet jadwal belum/tidak punya kolom Guru sendiri (lihat fetchJadwalDariSheet
             // & renderSchedule). Sesuaikan/tambah baris di sini kalau ada guru pengganti
             // atau kode mapel baru — cukup edit di SATU tempat ini, gak usah ubah sheet.
-            const MAP_GURU = {
-                "KK1": "Juniyanto Panca N, S.T.",
-                "KK2": "Warjito, S.Kom.",
-                "KK3": "Warjito, S.Kom.",
-                "Mat": "Nurani, S.Pd., M.Pd.",
-                "Ing": "Aan Triastuti, S.Pd.",
-                "Ind": "Anik Sri Sumarni, S.Pd.",
-                "Sej": "Anis Munandziroh, S.Pd.",
-                "Agm": "Dra. Prapti Hartini",
-                "Pilihan": "Muammar Affandi, S.Pd.",
-                "KIK": "Muammar Affandi, S.Pd.",
-                "JW": "Suharni, S.Pd.",
-                "OR": "Agustina Dewi Krisnawati, S.Pd.",
-                "BK": "Dwi Arinie Handayanie, S.Pd.",
-                "PKn": "Sri Haryanti, S.Pd."
-            };
+            const MAP_GURU = {};   // nama guru diambil dari kolom Guru di sheet
 
             // Kalender akademik sekolah (Tahun Pelajaran 2026/2027), ditranskrip manual dari
             // foto kalender resmi — sama kayak MAP_GURU, sengaja di-hardcode di sini biar gak
@@ -5632,7 +5617,7 @@
                         let tp = jamRaw.split('-');
                         let jamStart = (tp[0] || "").trim();
                         let jamEnd = (tp[1] || "").trim();
-                        colMapel.innerHTML += `<div class="item-box" style="position: relative;"><button class="btn-delete-row" onclick="deleteRow(${index})">×</button><input class="input-edit" id="edit-mapel-${index}" placeholder="Mapel Baru" value="${item[0]}"></div>`;
+                        colMapel.innerHTML += `<div class="item-box" style="position: relative; flex-direction: column; gap: 6px;"><button class="btn-delete-row" onclick="deleteRow(${index})">×</button><input class="input-edit" id="edit-mapel-${index}" placeholder="Mapel Baru" value="${item[0]}"><input class="input-edit" id="edit-guru-${index}" placeholder="Nama guru" value="${String(item[3] || '').replace(/"/g, '&quot;')}"></div>`;
                         colJam.innerHTML += `<div class="item-box">
                 <input type="time" class="input-edit" id="edit-jam-start-${index}" value="${jamStart}"> 
                 <span style="font-size: calc(10px * var(--fs, 0.92))">s/d</span> 
@@ -5718,14 +5703,14 @@
                 const days = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
                 const dayName = days[currentViewDate.getDay()];
                 const tempJadwal = [];
-                const mapelInputs = document.querySelectorAll('#col-mapel .input-edit');
+                const mapelInputs = document.querySelectorAll('#col-mapel [id^="edit-mapel-"]');
                 mapelInputs.forEach((_, index) => {
                     const m = document.getElementById(`edit-mapel-${index}`).value;
                     let js = document.getElementById(`edit-jam-start-${index}`).value.replace(':', '.');
                     let je = document.getElementById(`edit-jam-end-${index}`).value.replace(':', '.');
                     const r = document.getElementById(`edit-ruang-${index}`).value;
                     if (m.trim() !== "") {
-                        tempJadwal.push([m, `${js} - ${je}`, r]);
+                        tempJadwal.push([m, `${js} - ${je}`, r, document.getElementById(`edit-guru-${index}`).value.trim()]);
                     }
                 });
                 jadwalData[currentWeekType][dayName] = tempJadwal;
@@ -5783,7 +5768,7 @@
                         method: 'POST',
                         body: JSON.stringify(payload)
                     });
-                    if (response.ok) {
+                    if (response.ok && (await response.text()).trim() === 'Success') {
                         isEditMode = false;
                         document.getElementById('edit-controls').style.display = 'none';
                         const btn = document.getElementById('btn-edit-mode');
