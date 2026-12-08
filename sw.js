@@ -1,5 +1,5 @@
 // SkuyJadwal Service Worker v18 - notif jam 17:00 (Persiapan Besok & Libur Akhir Pekan) dipindah ke push Worker, mode gelap dihapus, skala teks 0.92
-const CACHE_VERSION = 'skuy-v39';
+const CACHE_VERSION = 'skuy-v40';
 const CACHE_NAME = CACHE_VERSION;
 const FONT_CACHE = 'skuy-fonts-v1';
 const IMAGE_CACHE = 'skuy-images-v1';
