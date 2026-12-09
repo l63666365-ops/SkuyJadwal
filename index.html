@@ -6970,7 +6970,7 @@
                 else if (sel > 1 && sel <= 3) { ket = sel + ' hari lagi'; kelas = 'dl-soon'; }
                 else if (sel > 3) { ket = sel + ' hari lagi'; }
                 else { ket = 'lewat ' + Math.abs(sel) + ' hari'; kelas = 'dl-late'; }
-                return `<span class="task-deadline ${t.done ? '' : kelas}">📅 Kumpul: ${tgl} • ${ket}</span>`;
+                return `<span class="task-deadline ${t.done ? '' : kelas}">📅 Dikumpulkan: ${tgl} • ${ket}</span>`;
             }
 
             function onDeadlineInput(rowId, input) {
