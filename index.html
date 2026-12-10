@@ -6659,9 +6659,9 @@
 </div>
         <div style="display: flex; flex-direction: column; flex-grow: 1;">
             <span class="task-text">${processedText}</span>
-            ${deadlineChipHtml(t)}
             <span class="task-date" style="display: block; margin-bottom: 0;">${formatLengkap}</span>
 <span class="task-date" style="opacity: 0.6; font-style: italic; display: block; margin-top: 1px;">(${waktuRelatif})</span>
+            ${deadlineChipHtml(t)}
         </div>
         ${canDelete ? `<button class="btn-edit-task" onclick="${editFunc}" title="Edit tugas">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -6970,7 +6970,7 @@
                 else if (sel > 1 && sel <= 3) { ket = sel + ' hari lagi'; kelas = 'dl-soon'; }
                 else if (sel > 3) { ket = sel + ' hari lagi'; }
                 else { ket = 'lewat ' + Math.abs(sel) + ' hari'; kelas = 'dl-late'; }
-                return `<span class="task-deadline ${t.done ? '' : kelas}">📅 Dikumpulkan: ${tgl} • ${ket}</span>`;
+                return `<span class="task-deadline ${t.done ? '' : kelas}">Dikumpulkan: ${tgl} • ${ket}</span>`;
             }
 
             function onDeadlineInput(rowId, input) {
