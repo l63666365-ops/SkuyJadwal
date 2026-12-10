@@ -3499,6 +3499,28 @@
         .copy-toast.error svg {
             stroke: #ff6b6b;
         }
+    
+        /* ===== Halaman Tugas: tampilan gelap sesuai mockup ===== */
+        #screen-tugas .task-section { --white:#1f1f1f; --color-1:#eeeeee; --color-2:#4a90d9; --color-3:#a8a8a8; --color-4:#4a4a4a; --color-5:#363636; --accent-light:#ffffff; background:#252525; color:#eee; border-radius:16px; padding:16px; color-scheme:dark; }
+        #screen-tugas .task-section * { font-family: system-ui, "Segoe UI", Roboto, sans-serif; }
+        #screen-tugas .task-section .task-add-card { border:1px solid #363636; border-radius:12px; padding:12px; }
+        #screen-tugas .task-section .task-add-title { color:#eee; font-size:14px; font-weight:600; margin:0 0 8px; }
+        #screen-tugas .task-section #taskInput { width:100%; background:transparent; border:1px solid #4a4a4a; border-radius:8px; padding:9px 12px; font-size:14px; font-weight:400; height:40px; }
+        #screen-tugas .task-section #taskInput:focus { border-color:#4a90d9; }
+        #screen-tugas .task-section .dl-chip { gap:5px; color:#eee; font-size:13px; font-weight:400; height:30px; border-color:#4a4a4a; }
+        #screen-tugas .task-section .btn-add { width:40px; height:34px; border-radius:8px; }
+        #screen-tugas .task-section .btn-add.btn-cam { color:#eee; border:1px solid #4a4a4a; background:transparent; }
+        #screen-tugas .task-section .btn-add.btn-submit { width:auto; padding:0 14px; height:30px; background:#0C447C; color:#fff; font-size:14px; font-weight:400; }
+        #screen-tugas .task-section #daftarTugasLabel { color:#eee; font-size:16px; font-weight:600; }
+        #screen-tugas .task-section #taskSearchToggle { color:#eee; width:32px; justify-content:flex-end; }
+        #screen-tugas .task-section #taskSearchToggle svg { width:20px; height:20px; }
+        #screen-tugas .task-section .task-chip { font-size:13px; font-weight:400; color:#eee; background:#1f1f1f; border:1px solid #363636; padding:4px 14px; }
+        #screen-tugas .task-section .task-chip.active { background:#0C447C; border-color:#0C447C; color:#fff; }
+        #screen-tugas .task-section .task-item { border-color:#363636; border-radius:12px; }
+        #screen-tugas .task-section .task-hariini, #screen-tugas .task-section .task-besok { background:#1f1f1f !important; box-shadow:none !important; }
+        #screen-tugas .task-section .task-hariini::after, #screen-tugas .task-section .task-besok::after { color:#e8c76b; background:#2e2410; }
+        #screen-tugas .task-section .task-deadline.dl-soon { color:#ffd479; }
+        #screen-tugas .task-section .task-deadline.dl-today, #screen-tugas .task-section .task-deadline.dl-late { color:#ff8a82; }
     </style>
     <script>
         // ===== Cegah scroll dipaksa balik ke (0,0) dari luar kode kita =====
@@ -4095,6 +4117,7 @@
                         <div class="task-add-actions">
                             <div class="deadline-row" id="taskDeadlineRow">
                                 <span class="dl-chip">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16M11 15h1v3"/></svg>
                                     <span class="dl-label">Tanggal kumpul</span>
                                     <input type="date" id="taskDeadline" aria-label="Tanggal kumpul" oninput="onDeadlineInput('taskDeadlineRow', this)" onclick="try{this.showPicker()}catch(e){}">
                                 </span>
@@ -4103,24 +4126,7 @@
                             </div>
                             <button type="button" class="btn-add btn-cam" aria-label="Lampirkan foto" onclick="bukaKamera(event)">
 
-                            <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 100 100" fill="none"
-                                stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
-                                <!-- Badan Utama Kamera -->
-                                <path
-                                    d="M12,28 C12,22 17,22 21,22 L32,22 C36,22 38,18 42,14 L58,14 C62,18 64,22 68,22 L79,22 C83,22 88,22 88,28 L88,72 C88,78 83,78 79,78 L21,78 C17,78 12,78 12,72 Z" />
-
-                                <!-- Tombol Shutter di Kiri Atas -->
-                                <path d="M20,15 L28,15" />
-
-                                <!-- Jendela Bidik (Viewfinder) -->
-                                <rect x="20" y="30" width="12" height="8" rx="2" fill="currentColor" stroke="none" />
-
-                                <!-- Lensa Luar -->
-                                <circle cx="50" cy="53" r="21" />
-
-                                <!-- Lensa Dalam (Titik Tengah) -->
-                                <circle cx="50" cy="53" r="4" fill="currentColor" stroke="none" />
-                            </svg>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h1a2 2 0 0 0 2-2 1 1 0 0 1 1-1h6a1 1 0 0 1 1 1 2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2"/><circle cx="12" cy="13" r="3"/></svg>
 
 
                         </button>
@@ -4141,7 +4147,7 @@
                     </div>
 
                     <div class="task-list-head">
-                        <p id="daftarTugasLabel">DAFTAR TUGAS</p>
+                        <p id="daftarTugasLabel">Daftar tugas</p>
                         <button type="button" id="taskSearchToggle" aria-label="Cari tugas" aria-expanded="false" onclick="toggleTaskSearch()">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                         </button>
