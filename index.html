@@ -3259,18 +3259,6 @@
             stroke: #ff6b6b;
         }
     
-        #layarKamera { position: fixed; inset: 0; z-index: 100000; display: flex; flex-direction: column; background: #000; touch-action: none; }
-        #layarKamera video { flex: 1; width: 100%; min-height: 0; object-fit: contain; }
-        .kam-mode { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding-top: 10px; }
-        .kam-mode button { border: 0; border-radius: 999px; padding: 6px 18px; background: transparent; color: #fff; font-family: inherit; cursor: pointer; }
-        .kam-mode button.aktif { background: #fff; color: #000; }
-        .kam-waktu { width: 100%; min-height: 18px; text-align: center; color: #fff; font-size: 13px; }
-        #layarKamera.mode-video .kam-jepret { background: #e53935; }
-        #layarKamera.merekam .kam-jepret { border-radius: 14px; }
-        #layarKamera.merekam [data-mode], #layarKamera.merekam [data-aksi="balik"] { visibility: hidden; }
-        .kam-tombol { display: flex; align-items: center; justify-content: space-around; padding: 18px 0 calc(18px + env(safe-area-inset-bottom, 0px)); }
-        .kam-tombol button { min-width: 72px; border: 0; background: transparent; color: #fff; font-family: inherit; font-size: 15px; cursor: pointer; }
-        .kam-tombol .kam-jepret { min-width: 0; width: 68px; height: 68px; border-radius: 50%; background: #fff; border: 5px solid #888; }
         /* ===== Tata letak form tambah tugas ===== */
         .tt-card { background: var(--white); border: 1px solid var(--color-5); border-radius: 14px; padding: 12px; margin-bottom: 16px; }
         .task-section p.tt-judul { font-size: calc(13px * var(--fs, 0.92)); font-weight: 800; color: var(--color-2); margin: 0 0 8px; }
@@ -3863,6 +3851,7 @@
                         <button type="button" class="tt-ikon" aria-label="Lampirkan audio" onclick="pilihLampiran('audio')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
                         <div class="tt-menu" id="ttMenu" hidden>
                             <button type="button" onclick="pilihLampiran('kamera')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h2l2-3h6l2 3h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><circle cx="12" cy="13" r="3"/></svg> Kamera</button>
+                            <button type="button" onclick="pilihLampiran('video')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg> Video</button>
                             <button type="button" onclick="pilihLampiran('galeri')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m21 16-5-5L5 21"/></svg> Galeri</button>
                             <button type="button" onclick="pilihLampiran('dokumen')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg> Dokumen</button>
                         </div>
@@ -4560,149 +4549,18 @@
 
             document.addEventListener('click', tutupMenuLampiran);
 
-            let streamKamera = null;
-            let sesiKamera = 0;
-            let perekamVideo = null;
-            let jamRekam = null;
-            const MAKS_REKAM_DETIK = 60; // dibatasi biar ukuran upload gak kegedean
-
-            async function bukaKameraDalamApp(arah, mode = 'foto') {
-                tutupKamera();
-                const sesi = sesiKamera;
-                const layar = document.createElement('div');
-                layar.id = 'layarKamera';
-                layar.innerHTML = `<video autoplay playsinline muted></video>
-                    <div class="kam-mode">
-                        <span class="kam-waktu"></span>
-                        <button type="button" data-mode="foto">Foto</button>
-                        <button type="button" data-mode="video">Video</button>
-                    </div>
-                    <div class="kam-tombol">
-                        <button type="button" data-aksi="tutup">Batal</button>
-                        <button type="button" data-aksi="jepret" class="kam-jepret" aria-label="Jepret"></button>
-                        <button type="button" data-aksi="balik">Balik</button>
-                    </div>`;
-                // Biar usapan di layar kamera gak kebaca sebagai tarik-refresh / geser tab
-                ['touchstart', 'touchmove', 'touchend', 'click'].forEach(n => layar.addEventListener(n, e => e.stopPropagation()));
-                document.body.appendChild(layar);
-                const video = layar.querySelector('video');
-                layar.querySelector('[data-aksi="tutup"]').onclick = tutupKamera;
-                layar.querySelector('[data-aksi="balik"]').onclick = () => bukaKameraDalamApp(arah === 'environment' ? 'user' : 'environment', mode);
-                layar.classList.toggle('mode-video', mode === 'video');
-                layar.querySelectorAll('[data-mode]').forEach(t => {
-                    t.classList.toggle('aktif', t.dataset.mode === mode);
-                    t.onclick = () => { if (t.dataset.mode !== mode) bukaKameraDalamApp(arah, t.dataset.mode); };
-                });
-                layar.querySelector('[data-aksi="jepret"]').onclick = () => {
-                    if (!video.videoWidth) return;
-                    if (mode === 'video') {
-                        if (perekamVideo) perekamVideo.stop();
-                        else mulaiRekam(layar);
-                        return;
-                    }
-                    const kanvas = document.createElement('canvas');
-                    kanvas.width = video.videoWidth;
-                    kanvas.height = video.videoHeight;
-                    kanvas.getContext('2d').drawImage(video, 0, 0);
-                    kanvas.toBlob(blob => {
-                        if (!blob) return;
-                        previewTaskFiles({ files: [new File([blob], `foto-${Date.now()}.jpg`, { type: 'image/jpeg' })] });
-                        tutupKamera();
-                    }, 'image/jpeg', 0.9);
-                };
-                try {
-                    const gambar = mode === 'video'
-                        ? { facingMode: arah, width: { ideal: 1280 }, height: { ideal: 720 } }
-                        : { facingMode: arah, width: { ideal: 1920 }, height: { ideal: 1080 } };
-                    let stream;
-                    try {
-                        stream = await navigator.mediaDevices.getUserMedia({ video: gambar, audio: mode === 'video' });
-                    } catch (e) {
-                        if (mode !== 'video') throw e;
-                        // Izin mic ditolak: tetap bisa rekam, tapi tanpa suara
-                        stream = await navigator.mediaDevices.getUserMedia({ video: gambar });
-                        layar.querySelector('.kam-waktu').textContent = 'Tanpa suara (mic gak diizinkan)';
-                    }
-                    // Keburu ditutup selagi nunggu izin: matiin lagi kameranya
-                    if (sesi !== sesiKamera) { stream.getTracks().forEach(t => t.stop()); return; }
-                    streamKamera = stream;
-                    video.srcObject = stream;
-                } catch (e) {
-                    if (sesi !== sesiKamera) return;
-                    tutupKamera();
-                    showAlert('Kamera Gak Bisa Dibuka', 'Izinkan akses kamera di pengaturan, atau pilih foto lewat Galeri.');
-                }
-            }
-
-            function mulaiRekam(layar) {
-                if (!streamKamera || !window.MediaRecorder) {
-                    showAlert('Gak Bisa Rekam', 'HP ini belum mendukung rekam video di dalam app.');
-                    return;
-                }
-                const format = ['video/mp4', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '';
-                const potongan = [];
-                const perekam = new MediaRecorder(streamKamera, { mimeType: format, videoBitsPerSecond: 2500000 });
-                perekam.ondataavailable = e => { if (e.data.size) potongan.push(e.data); };
-                perekam.onstop = () => {
-                    const tipe = (perekam.mimeType || format || 'video/webm').split(';')[0];
-                    const nama = `video-${Date.now()}.${tipe.includes('mp4') ? 'mp4' : 'webm'}`;
-                    if (potongan.length) previewTaskFiles({ files: [new File(potongan, nama, { type: tipe })] });
-                    perekamVideo = null;
-                    tutupKamera();
-                };
-                perekam.start(1000);
-                perekamVideo = perekam;
-                layar.classList.add('merekam');
-                const mulai = Date.now();
-                const tulisWaktu = () => {
-                    const detik = Math.floor((Date.now() - mulai) / 1000);
-                    layar.querySelector('.kam-waktu').textContent =
-                        `● ${String(detik).padStart(2, '0')} / ${MAKS_REKAM_DETIK} detik`;
-                    if (detik >= MAKS_REKAM_DETIK && perekam.state === 'recording') perekam.stop();
-                };
-                tulisWaktu();
-                jamRekam = setInterval(tulisWaktu, 500);
-            }
-
-            function tutupKamera() {
-                sesiKamera++;
-                clearInterval(jamRekam);
-                if (perekamVideo) {
-                    // Ditutup lewat "Batal": rekaman dibuang
-                    perekamVideo.onstop = null;
-                    if (perekamVideo.state !== 'inactive') perekamVideo.stop();
-                    perekamVideo = null;
-                }
-                if (streamKamera) streamKamera.getTracks().forEach(t => t.stop());
-                streamKamera = null;
-                const layar = document.getElementById('layarKamera');
-                if (layar) layar.remove();
-            }
-
-            document.addEventListener('visibilitychange', () => {
-                if (document.visibilityState !== 'hidden' || !streamKamera) return;
-                // Lagi rekam terus pindah app: simpan yang sudah kerekam
-                if (perekamVideo) perekamVideo.stop();
-                else tutupKamera();
-            });
-
             function pilihLampiran(jenis) {
                 tutupMenuLampiran();
-                // Kamera dibuka di dalam app: pindah ke aplikasi kamera HP bisa bikin halaman
-                // dimatiin Android lalu muat ulang, dan fotonya hilang.
-                if (jenis === 'kamera' && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-                    bukaKameraDalamApp('environment');
-                    return;
-                }
                 const input = document.getElementById('taskImageInput');
                 const jenisFile = {
                     kamera: 'image/*',
+                    video: 'video/*',
                     galeri: 'image/*,video/*',
                     audio: 'audio/*',
                     dokumen: '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.rtf,.zip,.rar,.7z'
                 };
                 input.accept = jenisFile[jenis];
-                if (jenis === 'kamera') input.setAttribute('capture', 'environment');
+                if (jenis === 'kamera' || jenis === 'video') input.setAttribute('capture', 'environment');
                 else if (jenis === 'audio') input.setAttribute('capture', '');
                 else input.removeAttribute('capture');
                 input.value = '';
