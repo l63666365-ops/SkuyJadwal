@@ -123,9 +123,6 @@ h1{font-size:calc(20px * var(--fs, 0.92));font-weight:800;color:var(--c2);letter
 
 
 </style>
-<script>
-try { localStorage.removeItem('skuyTheme'); } catch (e) {}
-</script>
 </head>
 <body>
 
