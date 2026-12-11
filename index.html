@@ -3643,7 +3643,7 @@
 
     <input type="file" id="taskImageInput" style="display: none;"
         accept="image/*,audio/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.rtf,.jpg,.jpeg,.png,.webp,.gif,.zip,.rar,.7z,.mp3,.mp4,.m4a,.mkv,.wav,.mov"
-        multiple onchange="previewTaskFiles(this); simpanHasilKamera(this)">
+        multiple onchange="previewTaskFiles(this)">
 
     <div id="customAlert" class="custom-alert">
         <div class="alert-title" id="alertTitle">Pemberitahuan</div>
@@ -4548,23 +4548,6 @@
             }
 
             document.addEventListener('click', tutupMenuLampiran);
-
-            // Browser gak bisa nulis langsung ke galeri, jadi hasil kamera disimpan lewat unduhan
-            // (masuk folder Download, yang umumnya ikut tampil di galeri).
-            function simpanHasilKamera(input) {
-                if (input.getAttribute('capture') !== 'environment') return; // cuma hasil kamera
-                Array.from(input.files || []).forEach(file => {
-                    const akhiran = file.name.includes('.') ? file.name.split('.').pop()
-                        : (file.type.startsWith('video') ? 'mp4' : 'jpg');
-                    const link = document.createElement('a');
-                    link.href = URL.createObjectURL(file);
-                    link.download = `SkuyJadwal-${Date.now()}.${akhiran}`;
-                    document.body.appendChild(link);
-                    link.click();
-                    link.remove();
-                    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-                });
-            }
 
             function pilihLampiran(jenis) {
                 tutupMenuLampiran();
