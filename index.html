@@ -3276,7 +3276,10 @@
         .task-section .tt-card p.tt-judul { margin: 0 0 8px !important; }
         .tt-card .task-input-container { position: relative; align-items: flex-end; gap: 2px; margin: 0; padding: 2px 4px; border: 2px solid var(--color-4); border-radius: 24px; }
         .tt-card .task-input-container:focus-within { border-color: var(--color-2); }
-        .tt-card #taskInput { min-width: 0; border: 0; background: transparent; padding: 12px 4px; }
+        .tt-card #taskInput { min-width: 0; border: 0; background: transparent; padding: 12px 4px; max-height: none; line-height: 1.5; transition: none; }
+        .tt-card .task-input-container.panjang { flex-wrap: wrap; }
+        .tt-card .task-input-container.panjang #taskInput { order: -1; flex: 1 0 100%; padding: 12px 10px 4px; }
+        .tt-card .task-input-container.panjang #ttPlus { margin-right: auto; }
         .tt-ikon.merekam { color: #d93025; animation: ttRekamDenyut 1s ease-in-out infinite; }
         @keyframes ttRekamDenyut { 50% { opacity: .35; } }
         .tt-rekam-waktu { flex: none; font-size: 13px; font-weight: 700; color: #d93025; padding: 0 2px; font-variant-numeric: tabular-nums; }
@@ -4523,30 +4526,30 @@
                     mirror.style.lineHeight = cs.lineHeight;
                 };
 
+                // Kotak memanjang mengikuti teks. Begitu lebih dari 1 baris, teks pakai lebar penuh
+                // dan tombol + / mic pindah ke bawah (gaya Gemini).
                 const grow = () => {
-                    syncMirrorStyle();
-                    mirror.textContent = el.value + '\u200b';
-                    const target = Math.min(Math.max(mirror.scrollHeight, 42), 130);
-                    el.style.height = target + 'px';
+                    if (!el.offsetParent) return; // tab Tugas lagi gak tampil
+                    const box = el.parentElement;
+                    const ukur = () => {
+                        syncMirrorStyle();
+                        mirror.textContent = el.value + '\u200b';
+                        return mirror.scrollHeight;
+                    };
+                    box.classList.remove('panjang');
+                    let tinggi = ukur();
+                    if (tinggi > 48) {
+                        box.classList.add('panjang');
+                        tinggi = ukur();
+                    }
+                    const layar = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+                    const maks = Math.max(130, Math.round(layar * 0.4));
+                    el.style.height = Math.min(Math.max(tinggi, 42), maks) + 'px';
                 };
 
-                syncMirrorStyle();
-                window.growTaskInput = grow; // dipakai toolbar format teks biar tinggi kotak ikut nyesuain
-
-                el.addEventListener('keydown', (e) => {
-                    if (e.key === 'Enter') {
-                        // Kasih waktu browser nyisipin baris barunya dulu,
-                        // baru dihitung tinggi baru si kotak.
-                        setTimeout(grow, 0);
-                    }
-                });
-                // Kalau baris dihapus (backspace/delete), ciutkan lagi tinggi kotaknya.
-                el.addEventListener('input', (e) => {
-                    if (e.inputType && e.inputType.startsWith('delete')) {
-                        grow();
-                    }
-                });
-                window.addEventListener('resize', syncMirrorStyle);
+                window.growTaskInput = grow; // dipakai juga oleh toolbar format teks
+                el.addEventListener('input', grow);
+                window.addEventListener('resize', grow);
             })();
 
             function bukaMenuLampiran(event) {
@@ -7232,7 +7235,7 @@
                         notifTugasLokal('baru', newTask);
                     }
                     input.value = "";
-                    input.style.height = '';
+                    window.growTaskInput();
                     clearDeadlineInput('taskDeadline', 'taskDeadlineRow');
                     cancelImage();
                     window.lastTasksData = "";
