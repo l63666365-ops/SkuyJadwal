@@ -2142,8 +2142,15 @@
         .file-audio-el {
             display: block;
             width: 100%;
-            height: 40px;
-            margin-top: 30px;
+            height: 54px;
+            margin-top: 4px;
+        }
+
+        /* Kartu yang berisi audio: tombol edit/hapus naik ke baris atas (sebaris dengan tanggal), tidak menimpa pemutar */
+        .task-item:has(.file-audio-el) .btn-delete-task,
+        .task-item:has(.file-audio-el) .btn-edit-task {
+            top: 14px !important;
+            transform: none !important;
         }
 
         /* ===== Pemilih warna aksen (tab Profil) ===== */
