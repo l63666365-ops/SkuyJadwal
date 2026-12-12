@@ -4574,19 +4574,43 @@
                     dokumen: '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.rtf,.zip,.rar,.7z'
                 };
                 input.accept = jenisFile[jenis];
-                // KAMERA_LANGSUNG = false -> pilihan Kamera/Video dibuka lewat pemilih bawaan Android
-                // (ada opsi kamera di situ), sama kayak versi lama yang gak bikin halaman ke-refresh.
-                // Ganti ke true kalau mau langsung buka app kamera (atribut capture).
-                const KAMERA_LANGSUNG = false;
-                if (KAMERA_LANGSUNG && (jenis === 'kamera' || jenis === 'video')) input.setAttribute('capture', 'environment');
+                if (jenis === 'kamera' || jenis === 'video') input.setAttribute('capture', 'environment');
                 else if (jenis === 'audio') input.setAttribute('capture', '');
                 else input.removeAttribute('capture');
                 // Catat jenisnya: hasil Kamera/Video juga disalin ke HP (lihat simpanKeGaleri)
                 window.__lampiranJenis = jenis;
+                if (jenis === 'kamera' || jenis === 'video') {
+                    window.__kamDibuka = true;
+                    try { localStorage.setItem('kameraDiag', JSON.stringify({ t: Date.now() })); } catch (e) { }
+                }
                 input.value = '';
                 input.click();
             }
 
+
+            // ===== DIAGNOSA SEMENTARA: kenapa halaman dimuat ulang setelah kamera =====
+            // Kalau halaman ke-load ulang setelah kamera dibuka, muncul info tipe muat ulang
+            // ("reload" = dipicu kode/tarik-refresh, "navigate" + dibuang sistem = Android yang matiin).
+            const kamDiag = (function () {
+                try {
+                    const r = JSON.parse(localStorage.getItem('kameraDiag') || 'null');
+                    localStorage.removeItem('kameraDiag');
+                    return r;
+                } catch (e) { return null; }
+            })();
+            document.addEventListener('visibilitychange', function () {
+                if (document.visibilityState !== 'visible') return;
+                if (window.__kamDibuka) { window.__kamKembali = Date.now(); window.__kamDibuka = false; }
+                setTimeout(function () { try { localStorage.removeItem('kameraDiag'); } catch (e) { } }, 2500);
+            });
+            window.addEventListener('load', function () {
+                if (!kamDiag || Date.now() - kamDiag.t > 10 * 60 * 1000) return;
+                const nav = ((performance.getEntriesByType('navigation') || [])[0] || {}).type || '?';
+                setTimeout(function () {
+                    showAlert('Info penyebab refresh', 'Halaman dimuat ulang setelah kamera. Tipe: ' + nav +
+                        ' | dibuang sistem: ' + (document.wasDiscarded ? 'ya' : 'tidak') + '. Kirim info ini ke Claude.');
+                }, 1500);
+            });
 
             // ===== PEREKAM SUARA DI DALAM APP =====
             // Tap mic = mulai rekam, tap lagi = berhenti & otomatis jadi lampiran.
@@ -5413,6 +5437,8 @@
                 }
 
                 function triggerRefresh() {
+                    // Baru balik dari kamera HP -> sisa sentuhan dari app kamera jangan dianggap "tarik buat refresh"
+                    if (Date.now() - (window.__kamKembali || 0) < 4000) { resetIndicator(); return; }
                     refreshing = true;
                     indicator.style.transition = 'transform 0.2s ease, opacity 0.2s ease';
                     indicator.style.transform = `translateY(${PULL_THRESHOLD}px) rotate(0deg)`;
