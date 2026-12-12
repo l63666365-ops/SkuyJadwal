@@ -4574,9 +4574,15 @@
                     dokumen: '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.rtf,.zip,.rar,.7z'
                 };
                 input.accept = jenisFile[jenis];
-                if (jenis === 'kamera' || jenis === 'video') input.setAttribute('capture', 'environment');
+                // KAMERA_LANGSUNG = false -> pilihan Kamera/Video dibuka lewat pemilih bawaan Android
+                // (ada opsi kamera di situ), sama kayak versi lama yang gak bikin halaman ke-refresh.
+                // Ganti ke true kalau mau langsung buka app kamera (atribut capture).
+                const KAMERA_LANGSUNG = false;
+                if (KAMERA_LANGSUNG && (jenis === 'kamera' || jenis === 'video')) input.setAttribute('capture', 'environment');
                 else if (jenis === 'audio') input.setAttribute('capture', '');
                 else input.removeAttribute('capture');
+                // Catat jenisnya: hasil Kamera/Video juga disalin ke HP (lihat simpanKeGaleri)
+                window.__lampiranJenis = jenis;
                 input.value = '';
                 input.click();
             }
@@ -5722,8 +5728,33 @@
                 });
             }
 
+            // Salin hasil Kamera/Video ke HP lewat unduhan (web gak bisa nulis langsung ke galeri;
+            // hasilnya masuk folder Download, biasanya muncul juga di album "Download" galeri).
+            function simpanKeGaleri(file) {
+                try {
+                    const d = new Date();
+                    const p2 = n => String(n).padStart(2, '0');
+                    const stamp = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
+                    const m = /\.([a-z0-9]{2,5})$/i.exec(file.name || '');
+                    const ext = m ? m[1].toLowerCase() : (file.type.startsWith('video') ? 'mp4' : 'jpg');
+                    const url = URL.createObjectURL(file);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `SkuyJadwal-${stamp}.${ext}`;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 15000);
+                } catch (e) { }
+            }
+
             function previewTaskFiles(input) {
                 if (input.files) {
+                    const jenisAsal = window.__lampiranJenis;
+                    window.__lampiranJenis = null;
+                    if (jenisAsal === 'kamera' || jenisAsal === 'video') {
+                        Array.from(input.files).forEach(f => { if (/^(image|video)\//.test(f.type)) simpanKeGaleri(f); });
+                    }
                     const previewContainer = document.getElementById('imagePreviewContainer');
                     previewContainer.style.display = 'flex';
                     Array.from(input.files).forEach(file => {
