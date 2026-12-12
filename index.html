@@ -2122,6 +2122,7 @@
             width: 100%;
             background: #000;
             padding: 4px;
+            margin-top: 30px;
             overflow: hidden;
             border-radius: 10px;
             border: 1px solid var(--color-4);
@@ -2142,6 +2143,7 @@
             display: block;
             width: 100%;
             height: 40px;
+            margin-top: 30px;
         }
 
         /* ===== Pemilih warna aksen (tab Profil) ===== */
@@ -6723,7 +6725,7 @@
                     else {
                         hasOthers = true;
                         if (isAudio) {
-                            othersHtml += `<div class="file-audio-box"><audio controls preload="metadata" class="file-audio-el" src="${fileUrl}"></audio></div>`;
+                            othersHtml += `<audio controls preload="metadata" class="file-audio-el" src="${fileUrl}"></audio>`;
                         } else if (isVideo) {
                             othersHtml += `
                     <div style="width: 100%; border-radius: 10px; overflow: hidden; border: 1px solid var(--color-4);">
