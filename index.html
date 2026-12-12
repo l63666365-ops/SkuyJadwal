@@ -2138,8 +2138,9 @@
         }
 
         .file-audio-el {
+            display: block;
             width: 100%;
-            height: 35px;
+            height: 40px;
         }
 
         /* ===== Pemilih warna aksen (tab Profil) ===== */
@@ -6710,7 +6711,8 @@
                     const fileUrl = typeof fileObj === 'string' ? fileObj : fileObj.data;
                     const fileName = (typeof fileObj === 'object' && fileObj.name) ? fileObj.name : "Lampiran";
                     const isImage = /\.(jpg|jpeg|png|webp|gif)$/i.test(fileUrl);
-                    const isAudio = /\.(mp3|wav|m4a|ogg|aac|amr|3gp|opus|flac)$/i.test(fileUrl);
+                    const tipeLampiran = (typeof fileObj === 'object' && fileObj.type) ? String(fileObj.type) : '';
+                    const isAudio = /\.(mp3|wav|m4a|ogg|aac|amr|3gp|opus|flac)$/i.test(fileUrl) || tipeLampiran.startsWith('audio/');
                     const isVideo = /\.(mp4|webm|mov|mkv)$/i.test(fileUrl);
                     if (isImage) {
                         hasPhotos = true;
@@ -6720,11 +6722,7 @@
                     else {
                         hasOthers = true;
                         if (isAudio) {
-                            othersHtml += `
-                    <div class="file-audio-box">
-                        <p class="file-audio-label"><svg width="18" height="18" viewBox="1 1 22 22" fill="none"><path d="M13,17.5V3a25.84,25.84,0,0,0,3.44,3c1.66,1.07,1.91,2.76,1.15,5" style="fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.2;"></path><circle cx="9.5" cy="17.5" r="3.5" style="fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.2;"></circle></svg>${fileName}</p>
-                        <audio controls class="file-audio-el"><source src="${fileUrl}"></audio>
-                    </div>`;
+                            othersHtml += `<audio controls preload="metadata" class="file-audio-el" src="${fileUrl}"></audio>`;
                         } else if (isVideo) {
                             othersHtml += `
                     <div style="width: 100%; border-radius: 10px; overflow: hidden; border: 1px solid var(--color-4);">
