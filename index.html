@@ -3266,6 +3266,9 @@
         .tt-card .task-input-container { position: relative; align-items: flex-end; gap: 2px; margin: 0; padding: 2px 4px; border: 2px solid var(--color-4); border-radius: 24px; }
         .tt-card .task-input-container:focus-within { border-color: var(--color-2); }
         .tt-card #taskInput { min-width: 0; border: 0; background: transparent; padding: 12px 4px; }
+        .tt-ikon.merekam { color: #d93025; animation: ttRekamDenyut 1s ease-in-out infinite; }
+        @keyframes ttRekamDenyut { 50% { opacity: .35; } }
+        .tt-rekam-waktu { flex: none; font-size: 13px; font-weight: 700; color: #d93025; padding: 0 2px; font-variant-numeric: tabular-nums; }
         .tt-ikon { flex: none; width: 38px; height: 42px; display: flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--color-2); cursor: pointer; }
         .tt-menu { position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 60; width: 190px; padding: 6px; background: var(--white); border: 1px solid var(--color-5); border-radius: 16px; box-shadow: 0 8px 24px rgba(var(--shadow-rgb), 0.2); }
         .tt-menu[hidden] { display: none; }
@@ -3848,7 +3851,7 @@
                     <div class="task-input-container">
                         <button type="button" class="tt-ikon" id="ttPlus" aria-label="Tambah lampiran" aria-expanded="false" onclick="bukaMenuLampiran(event)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
                         <textarea id="taskInput" placeholder="Ketik tugas di sini..."></textarea>
-                        <button type="button" class="tt-ikon" aria-label="Lampirkan audio" onclick="pilihLampiran('audio')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+                        <span class="tt-rekam-waktu" id="ttRekamWaktu" hidden>0:00</span><button type="button" class="tt-ikon" id="ttMic" aria-label="Rekam suara" onclick="toggleRekam(event)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
                         <div class="tt-menu" id="ttMenu" hidden>
                             <button type="button" onclick="pilihLampiran('kamera')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h2l2-3h6l2 3h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><circle cx="12" cy="13" r="3"/></svg> Kamera</button>
                             <button type="button" onclick="pilihLampiran('video')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg> Video</button>
@@ -4565,6 +4568,122 @@
                 else input.removeAttribute('capture');
                 input.value = '';
                 input.click();
+            }
+
+
+            // ===== PEREKAM SUARA DI DALAM APP =====
+            // Tap mic = mulai rekam, tap lagi = berhenti & otomatis jadi lampiran.
+            // Kalau mic/MediaRecorder gak tersedia, jatuh balik ke perekam bawaan HP.
+            let rekamState = null;
+            const REKAM_MAKS_DETIK = 300;
+
+            function pilihMimeRekam() {
+                if (!window.MediaRecorder) return '';
+                const kandidat = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'];
+                return kandidat.find(t => MediaRecorder.isTypeSupported(t)) || '';
+            }
+
+            function formatDurasiRekam(ms) {
+                const d = Math.floor(ms / 1000);
+                return Math.floor(d / 60) + ':' + String(d % 60).padStart(2, '0');
+            }
+
+            function setRekamUI(aktif) {
+                const mic = document.getElementById('ttMic');
+                const waktu = document.getElementById('ttRekamWaktu');
+                mic.classList.toggle('merekam', aktif);
+                mic.setAttribute('aria-label', aktif ? 'Berhenti merekam' : 'Rekam suara');
+                waktu.hidden = !aktif;
+                if (aktif) waktu.textContent = '0:00';
+            }
+
+            async function rekamKeWav(blob) {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const audio = await ctx.decodeAudioData(await blob.arrayBuffer());
+                if (ctx.close) ctx.close();
+                const rate = 16000;
+                const off = new OfflineAudioContext(1, Math.max(1, Math.ceil(audio.duration * rate)), rate);
+                const src = off.createBufferSource();
+                src.buffer = audio; src.connect(off.destination); src.start();
+                const data = (await off.startRendering()).getChannelData(0);
+                const dv = new DataView(new ArrayBuffer(44 + data.length * 2));
+                const tulis = (o, str) => { for (let i = 0; i < str.length; i++) dv.setUint8(o + i, str.charCodeAt(i)); };
+                tulis(0, 'RIFF'); dv.setUint32(4, 36 + data.length * 2, true); tulis(8, 'WAVE'); tulis(12, 'fmt ');
+                dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+                dv.setUint32(24, rate, true); dv.setUint32(28, rate * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+                tulis(36, 'data'); dv.setUint32(40, data.length * 2, true);
+                for (let i = 0; i < data.length; i++) {
+                    const v = Math.max(-1, Math.min(1, data[i]));
+                    dv.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true);
+                }
+                return new Blob([dv], { type: 'audio/wav' });
+            }
+
+            function stopRekam() {
+                const st = rekamState;
+                if (!st) return;
+                rekamState = null;
+                clearInterval(st.timer); clearTimeout(st.batas);
+                setRekamUI(false);
+                if (st.rec.state !== 'inactive') st.rec.stop();
+            }
+
+            async function toggleRekam(event) {
+                if (event) event.stopPropagation();
+                if (rekamState) { stopRekam(); return; }
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+                    pilihLampiran('audio'); return;
+                }
+                let stream;
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                } catch (e) {
+                    if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) {
+                        showAlert('Izin mikrofon ditolak', 'Izinkan akses mikrofon untuk SkuyJadwal di pengaturan browser/HP, lalu coba lagi.');
+                    } else {
+                        pilihLampiran('audio');
+                    }
+                    return;
+                }
+                const mime = pilihMimeRekam();
+                let rec;
+                try {
+                    rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+                } catch (e) {
+                    stream.getTracks().forEach(t => t.stop());
+                    pilihLampiran('audio'); return;
+                }
+                const chunks = [];
+                const mulai = Date.now();
+                rec.ondataavailable = ev => { if (ev.data && ev.data.size) chunks.push(ev.data); };
+                rec.onstop = async () => {
+                    stream.getTracks().forEach(t => t.stop());
+                    if (Date.now() - mulai < 600 || !chunks.length) return;
+                    const tipe = rec.mimeType || mime || 'audio/webm';
+                    const d = new Date();
+                    const p2 = n => String(n).padStart(2, '0');
+                    const stamp = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
+                    try {
+                        let file;
+                        const blob = new Blob(chunks, { type: tipe });
+                        if (/mp4/i.test(tipe)) {
+                            file = new File([blob], `rekaman-${stamp}.m4a`, { type: 'audio/mp4' });
+                        } else {
+                            // webm/opus -> WAV supaya dikenali sebagai audio di mana-mana
+                            file = new File([await rekamKeWav(blob)], `rekaman-${stamp}.wav`, { type: 'audio/wav' });
+                        }
+                        previewTaskFiles({ files: [file] });
+                    } catch (e) {
+                        showAlert('Rekaman gagal diproses', 'Coba rekam ulang ya.');
+                    }
+                };
+                rec.start();
+                const timer = setInterval(() => {
+                    document.getElementById('ttRekamWaktu').textContent = formatDurasiRekam(Date.now() - mulai);
+                }, 250);
+                const batas = setTimeout(stopRekam, REKAM_MAKS_DETIK * 1000);
+                rekamState = { rec, timer, batas };
+                setRekamUI(true);
             }
 
             function showAlert(title, msg) {
@@ -6591,7 +6710,7 @@
                     const fileUrl = typeof fileObj === 'string' ? fileObj : fileObj.data;
                     const fileName = (typeof fileObj === 'object' && fileObj.name) ? fileObj.name : "Lampiran";
                     const isImage = /\.(jpg|jpeg|png|webp|gif)$/i.test(fileUrl);
-                    const isAudio = /\.(mp3|wav|m4a|ogg)$/i.test(fileUrl);
+                    const isAudio = /\.(mp3|wav|m4a|ogg|aac|amr|3gp|opus|flac)$/i.test(fileUrl);
                     const isVideo = /\.(mp4|webm|mov|mkv)$/i.test(fileUrl);
                     if (isImage) {
                         hasPhotos = true;
