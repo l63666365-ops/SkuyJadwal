@@ -4563,8 +4563,13 @@
 
             document.addEventListener('click', tutupMenuLampiran);
 
-            function pilihLampiran(jenis) {
+            function pilihLampiran(jenis, bawaan) {
                 tutupMenuLampiran();
+                if (!bawaan && (jenis === 'kamera' || jenis === 'video') &&
+                    navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                    bukaKamera(jenis);
+                    return;
+                }
                 const input = document.getElementById('taskImageInput');
                 const jenisFile = {
                     kamera: 'image/*',
@@ -4577,40 +4582,10 @@
                 if (jenis === 'kamera' || jenis === 'video') input.setAttribute('capture', 'environment');
                 else if (jenis === 'audio') input.setAttribute('capture', '');
                 else input.removeAttribute('capture');
-                // Catat jenisnya: hasil Kamera/Video juga disalin ke HP (lihat simpanKeGaleri)
-                window.__lampiranJenis = jenis;
-                if (jenis === 'kamera' || jenis === 'video') {
-                    window.__kamDibuka = true;
-                    try { localStorage.setItem('kameraDiag', JSON.stringify({ t: Date.now() })); } catch (e) { }
-                }
                 input.value = '';
                 input.click();
             }
 
-
-            // ===== DIAGNOSA SEMENTARA: kenapa halaman dimuat ulang setelah kamera =====
-            // Kalau halaman ke-load ulang setelah kamera dibuka, muncul info tipe muat ulang
-            // ("reload" = dipicu kode/tarik-refresh, "navigate" + dibuang sistem = Android yang matiin).
-            const kamDiag = (function () {
-                try {
-                    const r = JSON.parse(localStorage.getItem('kameraDiag') || 'null');
-                    localStorage.removeItem('kameraDiag');
-                    return r;
-                } catch (e) { return null; }
-            })();
-            document.addEventListener('visibilitychange', function () {
-                if (document.visibilityState !== 'visible') return;
-                if (window.__kamDibuka) { window.__kamKembali = Date.now(); window.__kamDibuka = false; }
-                setTimeout(function () { try { localStorage.removeItem('kameraDiag'); } catch (e) { } }, 2500);
-            });
-            window.addEventListener('load', function () {
-                if (!kamDiag || Date.now() - kamDiag.t > 10 * 60 * 1000) return;
-                const nav = ((performance.getEntriesByType('navigation') || [])[0] || {}).type || '?';
-                setTimeout(function () {
-                    showAlert('Info penyebab refresh', 'Halaman dimuat ulang setelah kamera. Tipe: ' + nav +
-                        ' | dibuang sistem: ' + (document.wasDiscarded ? 'ya' : 'tidak') + '. Kirim info ini ke Claude.');
-                }, 1500);
-            });
 
             // ===== PEREKAM SUARA DI DALAM APP =====
             // Tap mic = mulai rekam, tap lagi = berhenti & otomatis jadi lampiran.
@@ -4726,6 +4701,145 @@
                 rekamState = { rec, timer, batas };
                 setRekamUI(true);
             }
+
+            // ===== KAMERA DI DALAM APP =====
+            // Kamera bawaan HP bikin Android suka "membunuh" halaman app (jadi refresh & hasilnya hilang).
+            // Di sini app tidak pernah ditinggal, jadi hasil jepretan/rekaman aman.
+            let kamera = null;
+            const VIDEO_MAKS_DETIK = 180;
+
+            async function bukaKamera(jenis, arah = 'environment') {
+                if (kamera) return;
+                const k = kamera = { jenis, arah };
+                const video = jenis === 'video';
+                try {
+                    k.stream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: arah, width: { ideal: 1920 }, height: { ideal: 1080 } },
+                        audio: video
+                    });
+                } catch (e) {
+                    kamera = null;
+                    if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) {
+                        showAlert('Izin kamera ditolak', 'Izinkan kamera' + (video ? ' dan mikrofon' : '') + ' untuk SkuyJadwal di pengaturan browser/HP, lalu coba lagi.');
+                    } else {
+                        pilihLampiran(jenis, true); // cadangan: kamera bawaan HP
+                    }
+                    return;
+                }
+                const box = k.box = document.createElement('div');
+                box.id = 'kameraBox';
+                box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#000;display:flex;flex-direction:column;';
+                const tombol = 'background:none;border:0;color:#fff;font-weight:700;font-size:16px;padding:12px;min-width:80px;';
+                box.innerHTML = `<video autoplay playsinline muted style="flex:1;min-height:0;width:100%;object-fit:contain;"></video>
+                    <div data-waktu style="color:#fff;text-align:center;font-weight:700;padding:6px;">${video ? '0:00' : ''}</div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px 32px;">
+                        <button type="button" data-tutup style="${tombol}">Batal</button>
+                        <button type="button" data-jepret aria-label="${video ? 'Rekam' : 'Jepret'}" style="width:72px;height:72px;border-radius:50%;border:5px solid #fff;background:${video ? '#e53935' : '#ddd'};"></button>
+                        <button type="button" data-putar style="${tombol}">Putar</button>
+                    </div>`;
+                document.body.appendChild(box);
+                box.querySelector('video').srcObject = k.stream;
+                box.querySelector('[data-tutup]').onclick = () => { k.batal = true; tutupKamera(); };
+                box.querySelector('[data-putar]').onclick = () => {
+                    const baru = k.arah === 'environment' ? 'user' : 'environment';
+                    tutupKamera();
+                    bukaKamera(jenis, baru);
+                };
+                box.querySelector('[data-jepret]').onclick = () => video ? rekamVideo() : jepretFoto();
+            }
+
+            function tutupKamera() {
+                const k = kamera;
+                if (!k || !k.box) return;
+                kamera = null;
+                clearInterval(k.timer);
+                if (k.rec && k.rec.state !== 'inactive') k.rec.stop();
+                k.stream.getTracks().forEach(t => t.stop());
+                k.box.remove();
+            }
+
+            // Masukkan ke lampiran + simpan salinan ke HP (folder Download, muncul di galeri)
+            function pakaiHasilKamera(blob, awalan, ext) {
+                const stamp = new Date().toISOString().replace(/\D/g, '').slice(0, 14);
+                const file = new File([blob], `${awalan}-${stamp}.${ext}`, { type: blob.type.split(';')[0] });
+                previewTaskFiles({ files: [file] });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(file);
+                a.download = file.name;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+            }
+
+            function jepretFoto() {
+                const v = kamera.box.querySelector('video');
+                if (!v.videoWidth) return; // kamera belum siap
+                const c = document.createElement('canvas');
+                c.width = v.videoWidth; c.height = v.videoHeight;
+                c.getContext('2d').drawImage(v, 0, 0);
+                tutupKamera();
+                c.toBlob(b => {
+                    if (b) pakaiHasilKamera(b, 'foto', 'jpg');
+                    else showAlert('Foto gagal', 'Coba jepret ulang ya.');
+                }, 'image/jpeg', 0.92);
+            }
+
+            function rekamVideo() {
+                const k = kamera;
+                if (k.rec) { tutupKamera(); return; } // tap kedua = selesai
+                const mime = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']
+                    .find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+                if (!mime) { tutupKamera(); pilihLampiran('video', true); return; }
+                const potongan = [];
+                k.rec = new MediaRecorder(k.stream, { mimeType: mime, videoBitsPerSecond: 2500000 });
+                k.rec.ondataavailable = e => { if (e.data.size) potongan.push(e.data); };
+                k.rec.onstop = () => {
+                    if (k.batal || !potongan.length) return;
+                    pakaiHasilKamera(new Blob(potongan, { type: mime }), 'video', mime.includes('mp4') ? 'mp4' : 'webm');
+                };
+                k.rec.start(1000);
+                const mulai = Date.now();
+                k.box.querySelector('[data-putar]').style.visibility = 'hidden';
+                k.box.querySelector('[data-jepret]').style.borderRadius = '16px';
+                k.timer = setInterval(() => {
+                    const ms = Date.now() - mulai;
+                    k.box.querySelector('[data-waktu]').textContent = formatDurasiRekam(ms);
+                    if (ms >= VIDEO_MAKS_DETIK * 1000) tutupKamera();
+                }, 250);
+            }
+
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'hidden') tutupKamera();
+            });
+
+            // ===== DRAFT LAMPIRAN (tetap ada walau halaman ke-refresh) =====
+            function draftDB(mode, aksi) {
+                return new Promise((ok, gagal) => {
+                    const buka = indexedDB.open('skuyDraft', 1);
+                    buka.onupgradeneeded = () => buka.result.createObjectStore('lampiran');
+                    buka.onerror = () => gagal(buka.error);
+                    buka.onsuccess = () => {
+                        const db = buka.result;
+                        const tx = db.transaction('lampiran', mode);
+                        const req = aksi(tx.objectStore('lampiran'));
+                        tx.oncomplete = () => { db.close(); ok(req.result); };
+                        tx.onerror = tx.onabort = () => { db.close(); gagal(tx.error); };
+                    };
+                });
+            }
+
+            function simpanDraft(daftar) {
+                return draftDB('readwrite', st => st.put(daftar.map(i => i.fileObj), 'tugas'))
+                    .catch(e => console.warn('Draft tidak tersimpan', e));
+            }
+
+            window.addEventListener('load', async () => {
+                try {
+                    const files = await draftDB('readonly', st => st.get('tugas'));
+                    if (files && files.length && !selectedImagesData.length) previewTaskFiles({ files });
+                } catch (e) { console.warn('Draft tidak terbaca', e); }
+            });
 
             function showAlert(title, msg) {
                 document.getElementById('alertTitle').innerText = title;
@@ -5437,8 +5551,6 @@
                 }
 
                 function triggerRefresh() {
-                    // Baru balik dari kamera HP -> sisa sentuhan dari app kamera jangan dianggap "tarik buat refresh"
-                    if (Date.now() - (window.__kamKembali || 0) < 4000) { resetIndicator(); return; }
                     refreshing = true;
                     indicator.style.transition = 'transform 0.2s ease, opacity 0.2s ease';
                     indicator.style.transform = `translateY(${PULL_THRESHOLD}px) rotate(0deg)`;
@@ -5453,7 +5565,7 @@
                     // modal preview (foto/dokumen) atau di elemen video/audio. Biar zoom, geser,
                     // pinch, atau scrub media gak ke-anggap "tarik buat refresh" & bikin halaman
                     // reload sendiri pas lagi dilihat.
-                    if (e.target.closest('.modal-overlay, video, audio, .task-item[data-draggable="true"]')) {
+                    if (e.target.closest('#kameraBox, .modal-overlay, video, audio, .task-item[data-draggable="true"]')) {
                         pulling = false;
                         return;
                     }
@@ -5754,33 +5866,8 @@
                 });
             }
 
-            // Salin hasil Kamera/Video ke HP lewat unduhan (web gak bisa nulis langsung ke galeri;
-            // hasilnya masuk folder Download, biasanya muncul juga di album "Download" galeri).
-            function simpanKeGaleri(file) {
-                try {
-                    const d = new Date();
-                    const p2 = n => String(n).padStart(2, '0');
-                    const stamp = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
-                    const m = /\.([a-z0-9]{2,5})$/i.exec(file.name || '');
-                    const ext = m ? m[1].toLowerCase() : (file.type.startsWith('video') ? 'mp4' : 'jpg');
-                    const url = URL.createObjectURL(file);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = `SkuyJadwal-${stamp}.${ext}`;
-                    document.body.appendChild(a);
-                    a.click();
-                    a.remove();
-                    setTimeout(() => URL.revokeObjectURL(url), 15000);
-                } catch (e) { }
-            }
-
             function previewTaskFiles(input) {
                 if (input.files) {
-                    const jenisAsal = window.__lampiranJenis;
-                    window.__lampiranJenis = null;
-                    if (jenisAsal === 'kamera' || jenisAsal === 'video') {
-                        Array.from(input.files).forEach(f => { if (/^(image|video)\//.test(f.type)) simpanKeGaleri(f); });
-                    }
                     const previewContainer = document.getElementById('imagePreviewContainer');
                     previewContainer.style.display = 'flex';
                     Array.from(input.files).forEach(file => {
@@ -5808,12 +5895,14 @@
                         wrapper.innerHTML = `${previewTag}<button onclick="removeSpecificImage('${fileId}', this)" style="position:absolute; top:-5px; right:-5px; background:red; color:white; border:none; border-radius:50%; width:18px; height:18px; cursor:pointer; font-size: calc(12px * var(--fs, 0.92)); display:flex; align-items:center; justify-content:center;">×</button>`;
                         previewContainer.appendChild(wrapper);
                     });
+                    simpanDraft(selectedImagesData);
                 }
             }
 
             function removeSpecificImage(id, btn) {
                 selectedImagesData = selectedImagesData.filter(item => item.id != id);
                 btn.parentElement.remove();
+                simpanDraft(selectedImagesData);
                 if (selectedImagesData.length === 0) {
                     document.getElementById('imagePreviewContainer').style.display = 'none';
                     document.getElementById('taskImageInput').value = "";
@@ -5822,6 +5911,7 @@
 
             function cancelImage() {
                 selectedImagesData = [];
+                simpanDraft([]);
                 document.getElementById('taskImageInput').value = "";
                 const container = document.getElementById('imagePreviewContainer');
                 container.innerHTML = ""; container.style.display = 'none';
@@ -7095,7 +7185,7 @@
                         formData.append('file', item.fileObj);
                         formData.append('upload_preset', "Tugas_Sekolah");
                         formData.append('resource_type', 'auto');
-                        const res = await fetch(`https://api.cloudinary.com/v1_1/dyn2s3eoj/upload`, {
+                        const res = await fetch(`https://api.cloudinary.com/v1_1/dyn2s3eoj/auto/upload`, {
                             method: 'POST',
                             body: formData
                         });
@@ -7630,7 +7720,7 @@
                         formData.append('file', item.fileObj);
                         formData.append('upload_preset', "Tugas_Sekolah");
                         formData.append('resource_type', 'auto');
-                        const res = await fetch(`https://api.cloudinary.com/v1_1/dyn2s3eoj/upload`, {
+                        const res = await fetch(`https://api.cloudinary.com/v1_1/dyn2s3eoj/auto/upload`, {
                             method: 'POST',
                             body: formData
                         });
@@ -8404,6 +8494,7 @@
                 ['isLoggedIn', 'userKelas', 'role', 'userEmail', 'authVerified', 'authUid',
                     'authIdToken', 'authRefreshToken', 'authExpiry'].forEach(k => localStorage.removeItem(k));
                 sessionStorage.removeItem('adminViewingKelas');
+                await simpanDraft([]);
                 window.location.href = 'login.html';
             }
 
