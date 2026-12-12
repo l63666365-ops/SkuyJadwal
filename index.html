@@ -2120,8 +2120,12 @@
 
         .file-audio-box {
             width: 100%;
-            background: #f8f9fa;
-            padding: 10px;
+            background: #000;
+            padding: 4px;
+            min-height: 118px;
+            display: flex;
+            align-items: flex-end;
+            overflow: hidden;
             border-radius: 10px;
             border: 1px solid var(--color-4);
             transition: background 0.3s ease, border-color 0.3s ease;
@@ -6722,7 +6726,7 @@
                     else {
                         hasOthers = true;
                         if (isAudio) {
-                            othersHtml += `<audio controls preload="metadata" class="file-audio-el" src="${fileUrl}"></audio>`;
+                            othersHtml += `<div class="file-audio-box"><audio controls preload="metadata" class="file-audio-el" src="${fileUrl}"></audio></div>`;
                         } else if (isVideo) {
                             othersHtml += `
                     <div style="width: 100%; border-radius: 10px; overflow: hidden; border: 1px solid var(--color-4);">
