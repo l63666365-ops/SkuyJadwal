@@ -2158,6 +2158,10 @@
             width: 100%; background: var(--white); border: 1.5px solid var(--color-5);
             border-radius: 14px; padding: 14px 16px; cursor: pointer;
         }
+        .set-group { background: var(--white); border: 1.5px solid var(--color-5); border-radius: 14px; overflow: hidden; }
+        .set-group .look-row { border: 0; border-radius: 0; }
+        .set-group .look-row + .look-row { border-top: 1.5px solid var(--color-5); }
+        #screen-profil { padding-bottom: 80px; }
         #lookSheet { align-items: flex-end; background: rgba(2, 16, 36, 0.45); cursor: default; z-index: 3700; }
         .look-box {
             zoom: 0.91; width: 100%; max-width: 470px; max-height: calc(var(--vh, 1vh) * 96);
@@ -3627,7 +3631,49 @@
             if (e.key === 'Escape' && el && el.classList.contains('show')) skuyCloseLook();
         });
 
+        // Naikkan angka ini tiap kali upload versi baru
+        const SKUY_VERSI = '2026.12.13';
+        const SKUY_LINK = 'https://l63666365-ops.github.io/SkuyJadwal/';
+        const SKUY_WA = '6287831621020';
+        const SKUY_PESAN_LAPOR = 'Hai Mas Naufal,\nMohon izin saya ingin menyampaikan beberapa permasalahan yang saya temui saat menggunakan aplikasi SkuyJadwal, keluhan saya [...], mohon untuk perbaikannya Mas';
+
+        function skuyRefresh() {
+            if (!navigator.onLine) {
+                showAlert('Lagi offline', 'Sambungkan internet dulu, lalu coba lagi.');
+                return;
+            }
+            const sub = document.getElementById('profil-sync-sub');
+            if (sub) sub.textContent = 'Memperbarui...';
+            setTimeout(() => location.reload(), 500);
+        }
+
+        async function skuyBagikan() {
+            try {
+                if (navigator.share) {
+                    await navigator.share({ title: 'SkuyJadwal', text: 'Cek jadwal dan tugas kelas di SkuyJadwal', url: SKUY_LINK });
+                } else {
+                    await navigator.clipboard.writeText(SKUY_LINK);
+                    showAlert('Link disalin', 'Tinggal tempel di chat teman.');
+                }
+            } catch (e) {
+                if (e.name !== 'AbortError') showAlert('Bagikan aplikasi', SKUY_LINK);
+            }
+        }
+
+        function updateProfilBantuanUI() {
+            const lapor = document.getElementById('profil-lapor');
+            if (lapor) lapor.href = 'https://wa.me/' + SKUY_WA + '?text=' + encodeURIComponent(SKUY_PESAN_LAPOR);
+            const versi = document.getElementById('profil-versi');
+            if (versi) versi.textContent = 'SkuyJadwal versi ' + SKUY_VERSI;
+            const t = Number(localStorage.getItem('skuyLastSync'));
+            const sub = document.getElementById('profil-sync-sub');
+            if (sub && t) {
+                sub.textContent = 'Jadwal terakhir diambil ' + new Date(t).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+            }
+        }
+
         function updateProfilNotifUI() {
+            updateProfilBantuanUI();
             const isOn = localStorage.getItem('notifEnabled') !== 'false';
             const label = document.getElementById('profil-notif-label');
             const toggle = document.getElementById('profil-notif-toggle');
@@ -4059,6 +4105,32 @@
                             </div>
                         </div>
                     </div>
+
+                    <div class="set-group">
+                        <button type="button" class="look-row" onclick="skuyRefresh()">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--color-2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.5 15a9 9 0 1 1-2.1-9.4L23 10"/></svg>
+                            <span style="flex:1;">
+                                <span style="display:block; font-size: calc(13px * var(--fs, 0.92)); font-weight:700; color:var(--color-1);">Perbarui data</span>
+                                <span id="profil-sync-sub" style="display:block; font-size: calc(11px * var(--fs, 0.92)); color:var(--color-3); margin-top:2px;">Ambil jadwal dan tugas terbaru</span>
+                            </span>
+                        </button>
+                        <button type="button" class="look-row" onclick="skuyBagikan()">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--color-2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+                            <span style="flex:1;">
+                                <span style="display:block; font-size: calc(13px * var(--fs, 0.92)); font-weight:700; color:var(--color-1);">Bagikan aplikasi</span>
+                                <span style="display:block; font-size: calc(11px * var(--fs, 0.92)); color:var(--color-3); margin-top:2px;">Kirim link ke teman sekelas</span>
+                            </span>
+                        </button>
+                        <a class="look-row" id="profil-lapor" target="_blank" rel="noopener">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--color-2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.6 7.3L3 21l2.2-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg>
+                            <span style="flex:1;">
+                                <span style="display:block; font-size: calc(13px * var(--fs, 0.92)); font-weight:700; color:var(--color-1);">Lapor masalah</span>
+                                <span style="display:block; font-size: calc(11px * var(--fs, 0.92)); color:var(--color-3); margin-top:2px;">Chat Mas Naufal lewat WhatsApp</span>
+                            </span>
+                        </a>
+                    </div>
+                    <p id="profil-versi" style="text-align:center; font-size: calc(11px * var(--fs, 0.92)); color:var(--color-3); margin:4px 0 0;"></p>
+
 
                 </div>
             </div>
@@ -5218,6 +5290,7 @@
                     const jadwalBerubah = JSON.stringify(newJadwal) !== JSON.stringify(jadwalData);
                     jadwalData = newJadwal;
                     localStorage.setItem('savedJadwal', JSON.stringify(jadwalData));
+                    localStorage.setItem('skuyLastSync', String(Date.now()));
                     if (jadwalBerubah) {
                         renderSchedule();
                         updateStatus();
