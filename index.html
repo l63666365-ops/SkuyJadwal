@@ -411,8 +411,8 @@
         /* Progress arc */
         .status-arc {
             flex: none;
-            width: 48px;
-            height: 48px;
+            width: 56px;
+            height: 56px;
         }
 
         .arc-bg {
@@ -443,6 +443,11 @@
             fill: var(--color-2);
             text-anchor: middle;
             dominant-baseline: middle;
+        }
+
+        .arc-sub {
+            font-size: calc(6px * var(--fs, 0.92));
+            font-weight: 700;
         }
 
         .nav-day {
@@ -3804,6 +3809,7 @@
                             <circle class="arc-bg" cx="20" cy="20" r="17"/>
                             <circle class="arc-fill" id="arc-fill" cx="20" cy="20" r="17"/>
                             <text class="arc-label" id="arc-text" x="20" y="20">--</text>
+                            <text class="arc-label arc-sub" id="arc-sub" x="20" y="26"></text>
                         </svg>
                         <div class="status-text">
                             <div class="status-label" id="stat-label">Mencari jadwal…</div>
@@ -5248,13 +5254,25 @@
                 // buat stroke-dasharray/stroke-dashoffset arc-nya (lihat setArcDown).
                 const CIRC2 = 2 * Math.PI * 17;
 
-                function getNextSchoolDay() {
-                    let target = new Date(now);
-                    // Maju sampai ketemu hari sekolah (Senin-Jumat)
-                    do {
-                        target.setDate(target.getDate() + 1);
-                    } while (target.getDay() === 0 || target.getDay() === 6);
-                    return target;
+                // Hari masuk = bukan libur di kalender akademik; Sabtu/Minggu cuma kalau ada mapelnya.
+                // Hari ujian (PTS/PAS/ASAJ) tetap dihitung masuk.
+                function hariMasuk(d) {
+                    const ev = getEventForDate(d);
+                    if (ev && ['libur', 'cuti', 'lebaran', 'merah', 'raport'].includes(ev.tipe)) return false;
+                    if (d.getDay() === 0 || d.getDay() === 6) {
+                        return (jadwalData[getWeekType(d)][days[d.getDay()]] || []).length > 0;
+                    }
+                    return true;
+                }
+
+                // arah: 1 = maju, -1 = mundur. Dibatasi 90 hari biar gak mungkin loop terus.
+                function cariHariMasuk(dari, arah) {
+                    const d = new Date(dari);
+                    for (let i = 0; i < 90; i++) {
+                        d.setDate(d.getDate() + arah);
+                        if (hariMasuk(d)) break;
+                    }
+                    return d;
                 }
 
                 function getFirstLessonTime(targetDate) {
@@ -5284,7 +5302,7 @@
                 // terakhir, gak ada "zona mati" pas ring hampir kosong.
                 const ARC_CIRC = CIRC2;
 
-                function setArcDown(sisa, total, labelStr) {
+                function setArcDown(sisa, total, detik) {
                     const arcF = document.getElementById('arc-fill');
                     const arcT = document.getElementById('arc-text');
                     const arcS = document.getElementById('status-arc');
@@ -5306,28 +5324,39 @@
                     }
                     arcF.style.strokeDasharray = String(ARC_CIRC);
                     arcF.style.strokeDashoffset = String(offset);
-                    if (arcT) setText(arcT, labelStr);
+                    const [besar, kecil] = formatArc(detik);
+                    if (arcT) {
+                        setText(arcT, besar);
+                        arcT.setAttribute('y', kecil ? '17' : '20');
+                    }
+                    setText(document.getElementById('arc-sub'), kecil);
                     if (arcS) arcS.style.display = '';
                 }
 
-                function setArcLibur(startLibur, targetDate) {
-                    const sisaMs = targetDate.getTime() - now.getTime();
-                    const totalMs = targetDate.getTime() - startLibur.getTime();
-                    const jamSisa = Math.ceil(sisaMs / (1000 * 60 * 60));
-                    setArcDown(sisaMs, totalMs, `${jamSisa}j`);
+                function formatArc(detik) {
+                    const p2 = n => String(n).padStart(2, '0');
+                    if (detik >= 3600) {
+                        const menit = Math.ceil(detik / 60); // dibulatkan sama kayak teks status
+                        const h = Math.floor(menit / 1440);
+                        const j = Math.floor((menit % 1440) / 60);
+                        const m = menit % 60;
+                        return h > 0 ? [`${h}h`, `${j}j ${p2(m)}m`] : [`${j}j`, `${p2(m)}m`];
+                    }
+                    if (detik >= 60) return [`${Math.floor(detik / 60)}m`, `${p2(detik % 60)}d`];
+                    return [`${detik}d`, ''];
                 }
 
-                // Titik mulai libur = Jumat jam JAM_GANTI_HARI (17:00). Di jam itu app udah
-                // nganggep "besok = Sabtu" alias mode libur udah nyala, jadi ring-nya harus
-                // mulai penuh dari situ. Dulu dipatok Sabtu 00:00, akibatnya pas Jumat sore
-                // getStartLibur() mundur ke Sabtu MINGGU LALU -> ring cuma ~28% terus
-                // lompat ke 100% pas lewat tengah malam.
-                function getStartLibur() {
-                    const d = new Date(now);
-                    // Mundur ke Jumat terdekat (hari ini kalau lagi Jumat)
-                    while (d.getDay() !== 5) d.setDate(d.getDate() - 1);
-                    d.setHours(JAM_GANTI_HARI, 0, 0, 0);
-                    return d;
+                // Hitung mundur ke bel masuk. Titik awalnya dikunci di hari masuk terakhir
+                // jam JAM_GANTI_HARI, jadi lingkarannya gak ikut geser ngikutin jam sekarang.
+                function arcKeMasuk(target) {
+                    const mulai = cariHariMasuk(target, -1);
+                    mulai.setHours(JAM_GANTI_HARI, 0, 0, 0);
+                    const sisa = target.getTime() - currentTimeMs;
+                    setArcDown(sisa, target.getTime() - mulai.getTime(), Math.max(0, Math.ceil(sisa / 1000)));
+                }
+
+                function arcLibur() {
+                    arcKeMasuk(getFirstLessonTime(cariHariMasuk(now, 1)));
                 }
 
                 // Cek kalender akademik dulu (PTS/PAS/ASAJ/Libur/Raport/Puasa/Cuti/Lebaran/
@@ -5350,7 +5379,8 @@
                     setText(statNow, meta.pesan || eventHariIni.label);
                     setText(statNext, "");
                     setMascotMood(true);
-                    if (arcEl2) arcEl2.style.display = 'none';
+                    if (!hariMasuk(now) && hariMasuk(refDate)) arcLibur();
+                    else if (arcEl2) arcEl2.style.display = 'none';
                     tampilkanNotif(eventHariIni.label, meta.pesan || "");
                     return;
                 }
@@ -5361,14 +5391,15 @@
                         setText(statNow, "Selamat beristirahat ✨");
                         setText(statNext, "");
                         setMascotMood(true);
-                        setArcLibur(getStartLibur(), getFirstLessonTime(getNextSchoolDay()));
+                        arcLibur();
                         tampilkanNotif("Libur Akhir Pekan ✨", "");
                     } else {
                         setText(statLabel, "Persiapan besok");
                         setText(statNow, namaHariRelevan);
                         setText(statNext, "Tugas sudah diurutkan sesuai jadwal besok");
                         setMascotMood(true);
-                        if (arcEl2) arcEl2.style.display = 'none';
+                        if (!hariMasuk(now)) arcLibur();
+                        else if (arcEl2) arcEl2.style.display = 'none';
                         tampilkanNotif(`Persiapan Besok: ${namaHariRelevan}`, "Tugas sudah diurutkan sesuai jadwal besok");
                     }
                     return;
@@ -5378,7 +5409,7 @@
                     setText(statNow, "Selamat beristirahat ✨");
                     setText(statNext, "");
                     setMascotMood(true);
-                    setArcLibur(getStartLibur(), getFirstLessonTime(getNextSchoolDay()));
+                    arcLibur();
                     tampilkanNotif("Libur Akhir Pekan ✨", "");
                     return;
                 }
@@ -5432,15 +5463,7 @@
                     endDate.setHours(Math.floor(ongoing.endMin / 60), ongoing.endMin % 60, 0, 0);
                     const sisaSecs = Math.max(0, Math.ceil((endDate.getTime() - currentTimeMs) / 1000));
                     const totalSecs = totalMin * 60;
-                    const arcH = Math.floor(sisaSecs / 3600);
-                    const arcM = Math.ceil((sisaSecs % 3600) / 60);
-                    const arcMfixed = arcM === 60 ? 0 : arcM;
-                    const arcHfixed = arcM === 60 ? arcH + 1 : arcH;
-                    const label = arcHfixed > 0 && arcMfixed > 0 ? `${arcHfixed}j ${arcMfixed}m`
-                                : arcHfixed > 0 ? `${arcHfixed}j`
-                                : arcMfixed > 0 ? `${arcMfixed}m`
-                                : `${sisaSecs}d`;
-                    setArcDown(sisaSecs, totalSecs, label);
+                    setArcDown(sisaSecs, totalSecs, sisaSecs);
                     tampilkanNotif(`Sekarang: ${ongoing.name}`, next ? `Selanjutnya: ${next.name}` : "Selanjutnya: Jam Pulang 🎉");
                 } else if (next) {
                     setText(statLabel, "Istirahat");
@@ -5454,7 +5477,7 @@
                         const hm = nextParts[0].split(':').map(Number);
                         const nextStartMin = hm[0]*60 + hm[1];
                         // Cari jam selesai mapel sebelumnya sebagai start istirahat
-                        let prevEndMin = currentTimeMin;
+                        let prevEndMin = null;
                         for (let i = 0; i < listMapel.length; i++) {
                             const tr = (listMapel[i][1]||'').replace(/\./g,':').replace(/\s/g,'').split('-');
                             if (tr[1]) {
@@ -5463,10 +5486,16 @@
                                 if (eMin <= currentTimeMin) prevEndMin = eMin;
                             }
                         }
-                        const sisaMin = nextStartMin - currentTimeMin;
-                        const totalMin = nextStartMin - prevEndMin;
-                        const label = sisaMin >= 60 ? `${Math.floor(sisaMin/60)}j ${sisaMin%60}m` : `${sisaMin}m`;
-                        setArcDown(sisaMin, totalMin, label);
+                        if (prevEndMin === null) {
+                            // Belum ada pelajaran yang selesai = masih sebelum bel pertama
+                            const bel = new Date(now);
+                            bel.setHours(Math.floor(nextStartMin / 60), nextStartMin % 60, 0, 0);
+                            arcKeMasuk(bel);
+                        } else {
+                            const nowSecs = currentTimeMin * 60 + now.getSeconds();
+                            const sisa = nextStartMin * 60 - nowSecs;
+                            setArcDown(sisa, (nextStartMin - prevEndMin) * 60, sisa);
+                        }
                     } else {
                         hideArc();
                     }
