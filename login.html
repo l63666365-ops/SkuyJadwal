@@ -1,8 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="color-scheme" content="light">
@@ -242,35 +240,31 @@ body {
 }
 
 /* SweetAlert2 Custom */
-.swal-custom-popup {
-    border-radius: 18px !important;
-    padding: 28px 24px !important;
-    box-shadow: 0 20px 60px rgba(5, 38, 89, 0.18) !important;
-    border: 1.5px solid #e1e8ef !important;
-    font-family: 'Poppins', sans-serif !important;
-    max-width: 320px !important;
-}
 
-.swal-custom-title {
-    font-size: calc(17px * var(--fs, 0.92)) !important;
-    font-weight: 700 !important;
-    color: #052659 !important;
-    letter-spacing: -0.3px !important;
-}
 
-.swal-custom-btn {
-    border-radius: 10px !important;
-    font-weight: 700 !important;
-    font-size: calc(13px * var(--fs, 0.92)) !important;
-    padding: 10px 28px !important;
-    letter-spacing: 0.5px !important;
-    text-transform: uppercase !important;
-    box-shadow: 0 6px 16px rgba(5, 38, 89, 0.2) !important;
-    transition: all 0.2s ease !important;
-}
 
+
+/* ── Kartu pemberitahuan ── */
+.notif { position:fixed; inset:0; z-index:100; display:flex; align-items:flex-end; justify-content:center; padding:16px 16px calc(16px + env(safe-area-inset-bottom, 0px)); background:rgba(2,16,36,0); visibility:hidden; transition:background .25s, visibility 0s .25s; }
+.notif.buka { visibility:visible; background:rgba(2,16,36,.45); transition:background .25s; }
+.notif-kartu { width:100%; max-width:380px; box-sizing:border-box; padding:22px 20px 16px; background:#fff; border-radius:26px; text-align:center; font-family:'Poppins',sans-serif; transform:translateY(120%); transition:transform .25s ease-in; }
+.notif.buka .notif-kartu { transform:none; transition:transform .45s cubic-bezier(.2,1.35,.4,1); }
+.notif-ikon { width:60px; height:60px; margin:0 auto 12px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:#C1E8FF; color:#052659; }
+.notif[data-jenis="salah"] .notif-ikon { background:#fde3e3; color:#c62828; }
+.notif.buka .notif-ikon { animation:goyang .6s .2s both; }
+.notif-ikon svg { width:30px; height:30px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+.notif.buka[data-jenis="sukses"] path { stroke-dasharray:30; animation:gambar .5s .25s both; }
+.notif h2 { margin:0 0 6px; font-size:18px; color:#021024; }
+.notif p { margin:0 0 16px; font-size:13px; line-height:1.6; color:#4a5f7d; overflow-wrap:anywhere; }
+.notif button { width:100%; padding:13px; border:0; border-radius:14px; font:700 14px 'Poppins',sans-serif; cursor:pointer; background:#052659; color:#fff; }
+.notif button.kedua { margin-top:6px; background:transparent; color:#4a5f7d; }
+.notif button[hidden] { display:none; }
+input.keliru { border-color:#c62828 !important; animation:geleng .4s; }
+@keyframes goyang { 25%{transform:rotate(-14deg)} 50%{transform:rotate(11deg)} 75%{transform:rotate(-6deg)} }
+@keyframes gambar { from{stroke-dashoffset:30} to{stroke-dashoffset:0} }
+@keyframes geleng { 25%,75%{transform:translateX(-7px)} 50%{transform:translateX(7px)} }
+@media (prefers-reduced-motion:reduce) { .notif, .notif *, input.keliru { animation:none !important; transition:none !important; } }
 </style>
-</script>
 </head>
 <body>
 <div class="login-wrapper">
@@ -294,7 +288,6 @@ body {
             <svg id="eyeIcon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
         </div>
     </div>
-    <div class="error-msg" id="errorBox">Email yang Anda masukkan tidak terdaftar. Silakan coba lagi.</div>
 </div>
         
         <button class="btn-login" id="loginBtn" onclick="handleLogin()">Akses Jadwal</button>
@@ -303,6 +296,16 @@ body {
             &copy; <span id="footerYear">2026</span> SkuyJadwal. All rights reserved.
         </div>
     </div>
+</div>
+
+<div class="notif" id="notif">
+  <div class="notif-kartu" role="alertdialog" aria-modal="true" aria-labelledby="notifJudul" aria-describedby="notifPesan">
+    <div class="notif-ikon"><svg viewBox="0 0 24 24" id="notifIkon"></svg></div>
+    <h2 id="notifJudul"></h2>
+    <p id="notifPesan"></p>
+    <button type="button" id="notifUtama"></button>
+    <button type="button" id="notifTutup" class="kedua">Tutup</button>
+  </div>
 </div>
 
 <script>
@@ -343,11 +346,44 @@ KELAS_STAF.forEach(function (k) {
     STAF['sek' + k.toLowerCase().replace(/\s+/g, '') + DOMAIN_SEKOLAH] = { role: 'sekretaris', kelas: k };
 });
 
-function tampilkanError(pesan) {
-    const errorBox = document.getElementById('errorBox');
-    errorBox.innerText = pesan;
-    errorBox.style.display = 'block';
+const IKON = {
+    salah: '<path d="M12 7v6"/><path d="M12 17h.01"/>',
+    tanya: '<path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4"/><path d="M12 18h.01"/>',
+    sukses: '<path d="M5 12.5l4.5 4.5L19 7.5"/>'
+};
+
+// opsi: { jenis, judul, pesan, tombol, aksi, kolom }
+function notif(opsi) {
+    const el = document.getElementById('notif');
+    const utama = document.getElementById('notifUtama');
+    const tutup = document.getElementById('notifTutup');
+    const kolom = opsi.kolom && document.getElementById(opsi.kolom);
+    el.dataset.jenis = opsi.jenis || 'salah';
+    document.getElementById('notifIkon').innerHTML = IKON[el.dataset.jenis];
+    document.getElementById('notifJudul').textContent = opsi.judul;
+    document.getElementById('notifPesan').textContent = opsi.pesan;
+    const selesai = opsi.jenis === 'sukses';
+    utama.hidden = selesai;
+    tutup.hidden = selesai || !opsi.aksi;
+    utama.textContent = opsi.tombol || 'Oke';
+    utama.onclick = function () { tutupNotif(); if (opsi.aksi) opsi.aksi(); else if (kolom) kolom.focus(); };
+    tutup.onclick = tutupNotif;
+    el.onclick = function (e) { if (e.target === el && !selesai) tutupNotif(); };
+    if (document.activeElement) document.activeElement.blur(); // tutup keyboard
+    if (kolom) { kolom.classList.remove('keliru'); void kolom.offsetWidth; kolom.classList.add('keliru'); }
+    el.classList.add('buka');
 }
+
+function tutupNotif() { document.getElementById('notif').classList.remove('buka'); }
+
+const jeda = ms => new Promise(r => setTimeout(r, ms));
+
+document.querySelectorAll('#username, #password').forEach(function (i) {
+    i.addEventListener('input', () => i.classList.remove('keliru'));
+    i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); handleLogin(); } });
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') tutupNotif(); });
+window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 
 function setTombol(sibuk) {
     const btn = document.getElementById('loginBtn');
@@ -388,7 +424,7 @@ function bersihkanSesiAuth() {
 
 async function loginStaf(email, password, staf) {
     if (!password) {
-        tampilkanError('Password wajib diisi untuk akun ini.');
+        notif({ jenis: 'tanya', judul: 'Password-nya belum diisi', pesan: 'Akun pengurus wajib pakai password.', tombol: 'Isi password', kolom: 'password' });
         return;
     }
     setTombol(true);
@@ -400,7 +436,7 @@ async function loginStaf(email, password, staf) {
         });
         const d = await r.json();
         if (!r.ok) {
-            tampilkanError(pesanAuth(d && d.error && d.error.message));
+            notif({ judul: 'Belum bisa masuk', pesan: pesanAuth(d && d.error && d.error.message), tombol: 'Coba lagi', kolom: 'password' });
             return;
         }
         localStorage.setItem('role', staf.role);
@@ -412,42 +448,37 @@ async function loginStaf(email, password, staf) {
         localStorage.setItem('authRefreshToken', d.refreshToken);
         localStorage.setItem('authExpiry', String(Date.now() + Number(d.expiresIn || 3600) * 1000));
         localStorage.setItem('isLoggedIn', 'true');
-        await catatLogin(email, staf.kelas, staf.role, d.idToken);
+        notif({ jenis: 'sukses', judul: 'Halo, ' + (staf.role === 'admin' ? 'Admin' : 'Sekretaris ' + staf.kelas) + '!', pesan: 'Membuka jadwal kamu...' });
+        await Promise.all([catatLogin(email, staf.kelas, staf.role, d.idToken), jeda(1200)]);
         window.location.href = './index.html';
     } catch (e) {
-        tampilkanError('Gagal terhubung ke server. Cek internet lalu coba lagi.');
+        notif({ judul: navigator.onLine ? 'Server belum merespons' : 'Kamu lagi offline', pesan: 'Cek internet, lalu coba lagi.', tombol: 'Coba lagi', aksi: handleLogin });
     } finally {
         setTombol(false);
     }
 }
 
 async function handleLogin() {
-    const email = document.getElementById('username').value.trim().toLowerCase();
+    if (document.getElementById('loginBtn').disabled) return; // cegah dobel klik
+    const input = document.getElementById('username');
+    const email = input.value.replace(/\s+/g, '').toLowerCase();
     const password = document.getElementById('password').value;
-    const errorBox = document.getElementById('errorBox');
-    errorBox.style.display = 'none';
+    tutupNotif();
+
+    if (!email) {
+        notif({ jenis: 'tanya', judul: 'Email-nya masih kosong', pesan: 'Isi pakai email sekolah, contohnya 12345' + DOMAIN_SEKOLAH, tombol: 'Isi email', kolom: 'username' });
+        return;
+    }
 
     if (!email.endsWith(DOMAIN_SEKOLAH)) {
-        Swal.fire({
-            title: 'Akses Ditolak!',
-            text: 'Mohon gunakan email sekolah!',
-            icon: 'error',
-            confirmButtonText: 'Oke, Mengerti',
-            confirmButtonColor: '#052659',
-            background: '#ffffff',
-            color: '#021024',
-            customClass: {
-                popup: 'swal-custom-popup',
-                title: 'swal-custom-title',
-                confirmButton: 'swal-custom-btn'
-            },
-            showClass: {
-                popup: 'animate__animated animate__fadeInDown animate__faster'
-            },
-            hideClass: {
-                popup: 'animate__animated animate__fadeOutUp animate__faster'
-            }
-        });
+        const awalan = email.split('@')[0];
+        const saran = awalan + DOMAIN_SEKOLAH;
+        if (/^\d{5}$/.test(awalan) || STAF[saran]) {
+            notif({ jenis: 'tanya', judul: 'Maksud kamu ini?', pesan: saran, tombol: 'Ya, pakai ini', kolom: 'username',
+                aksi: function () { input.value = saran; input.classList.remove('keliru'); handleLogin(); } });
+        } else {
+            notif({ judul: 'Pakai email sekolah, ya', pesan: 'Akhirannya harus ' + DOMAIN_SEKOLAH, tombol: 'Perbaiki', kolom: 'username' });
+        }
         return;
     }
 
@@ -487,10 +518,12 @@ async function handleLogin() {
         localStorage.setItem('role', 'user');
         localStorage.setItem('userEmail', email);
         localStorage.setItem('isLoggedIn', 'true');
-        await catatLogin(email, kelas, 'user', null);
+        setTombol(true);
+        notif({ jenis: 'sukses', judul: 'Halo, anak ' + kelas + '!', pesan: 'Membuka jadwal kamu...' });
+        await Promise.all([catatLogin(email, kelas, 'user', null), jeda(1200)]);
         window.location.href = './index.html';
     } else {
-        tampilkanError("Email yang Anda masukkan tidak terdaftar. Silakan coba lagi.");
+        notif({ judul: 'Belum terdaftar', pesan: email + ' tidak ada di daftar. Cek lagi angkanya, ya.', tombol: 'Perbaiki', kolom: 'username' });
     }
 }
 
