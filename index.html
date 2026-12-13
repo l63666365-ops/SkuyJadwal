@@ -3635,7 +3635,22 @@
         const SKUY_VERSI = '2026.12.13';
         const SKUY_LINK = 'https://l63666365-ops.github.io/SkuyJadwal/';
         const SKUY_WA = '6287831621020';
-        const SKUY_PESAN_LAPOR = 'Hai Mas Naufal,\nMohon izin saya ingin menyampaikan beberapa permasalahan yang saya temui saat menggunakan aplikasi SkuyJadwal, keluhan saya [...], mohon untuk perbaikannya Mas';
+        // Format pesan lapor masalah (*teks* = tebal di WhatsApp)
+        function skuyPesanLapor() {
+            return [
+                'Hai Mas Naufal \u{1F44B}',
+                '',
+                'Mohon izin, saya ingin menyampaikan kendala yang saya temui saat menggunakan aplikasi *SkuyJadwal*.',
+                '',
+                '\u{1F4CC} *Kelas:* ' + (localStorage.getItem('userKelas') || '-'),
+                '\u{1F4F1} *Tipe HP:* ',
+                '',
+                '\u{1F4DD} *Keluhan saya:*',
+                '[tulis di sini]',
+                '',
+                'Mohon untuk perbaikannya, Mas. Terima kasih \u{1F64F}'
+            ].join('\n');
+        }
 
         function skuyRefresh() {
             if (!navigator.onLine) {
@@ -3662,7 +3677,7 @@
 
         function updateProfilBantuanUI() {
             const lapor = document.getElementById('profil-lapor');
-            if (lapor) lapor.href = 'https://wa.me/' + SKUY_WA + '?text=' + encodeURIComponent(SKUY_PESAN_LAPOR);
+            if (lapor) lapor.href = 'https://wa.me/' + SKUY_WA + '?text=' + encodeURIComponent(skuyPesanLapor());
             const versi = document.getElementById('profil-versi');
             if (versi) versi.textContent = 'SkuyJadwal versi ' + SKUY_VERSI;
             const t = Number(localStorage.getItem('skuyLastSync'));
@@ -4125,7 +4140,7 @@
                             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--color-2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.6 7.3L3 21l2.2-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg>
                             <span style="flex:1;">
                                 <span style="display:block; font-size: calc(13px * var(--fs, 0.92)); font-weight:700; color:var(--color-1);">Lapor masalah</span>
-                                <span style="display:block; font-size: calc(11px * var(--fs, 0.92)); color:var(--color-3); margin-top:2px;">Chat Mas Naufal lewat WhatsApp</span>
+                                <span style="display:block; font-size: calc(11px * var(--fs, 0.92)); color:var(--color-3); margin-top:2px;">Sampaikan kendala lewat WhatsApp</span>
                             </span>
                         </a>
                     </div>
