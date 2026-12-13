@@ -2153,6 +2153,35 @@
             transform: none !important;
         }
 
+        .look-row {
+            all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 12px;
+            width: 100%; background: var(--white); border: 1.5px solid var(--color-5);
+            border-radius: 14px; padding: 14px 16px; cursor: pointer;
+        }
+        #lookSheet { align-items: flex-end; background: rgba(2, 16, 36, 0.45); cursor: default; z-index: 3700; }
+        .look-box {
+            zoom: 0.91; width: 100%; max-width: 470px; max-height: calc(var(--vh, 1vh) * 96);
+            display: flex; flex-direction: column; background: var(--white);
+            border-radius: 22px 22px 0 0; overflow: hidden;
+            transform: translateY(100%); transition: transform 0.3s ease;
+        }
+        #lookSheet.show .look-box { transform: none; }
+        .look-head {
+            display: flex; justify-content: space-between; align-items: center; padding: 14px 18px;
+            font-size: calc(15px * var(--fs, 0.92)); font-weight: 800; color: var(--color-1);
+        }
+        .look-head button { all: unset; cursor: pointer; color: var(--color-3); padding: 4px 6px; }
+        .look-preview {
+            flex: none; margin: 0 14px; padding: 12px; border-radius: 14px; border: 1px solid var(--color-5);
+            background-color: var(--bg-color);
+            background-image: var(--bg-pattern), linear-gradient(var(--bg-g1), var(--bg-g3));
+            background-size: var(--bg-pattern-size, 225px 225px), cover;
+        }
+        .look-preview .schedule-card p { margin-top: 0; margin-bottom: 0; }
+        .look-body { overflow-y: auto; overscroll-behavior: contain; padding: 14px 18px calc(18px + env(safe-area-inset-bottom, 0px)); }
+        .seg.seg-latar .seg-btn { padding: 5px; }
+        .latar-thumb { display: block; height: 34px; margin-bottom: 4px; border-radius: 6px; background-color: var(--bg-color); }
+
         /* ===== Pemilih warna aksen (tab Profil) ===== */
         .accent-swatch {
             all: unset;
@@ -3534,14 +3563,12 @@
             if (!wrap.dataset.built) {
                 const temaHtml = Object.keys(SKUY_ACCENTS).map(k => {
                     const a = SKUY_ACCENTS[k];
-                    // Bentuk titik pratinjau ikut lengkung sudut tema (Hutan kotak, Senja bulat)
-                    const rad = Math.min(17, Math.round(a.rs * 12));
-                    return `<button type="button" class="accent-swatch" data-group="tema" data-key="${k}" aria-label="Tema ${a.name}" aria-pressed="false" onclick="skuySetLook('tema','${k}')"><span class="accent-dot" style="background:linear-gradient(135deg, ${a.c2} 50%, ${a.c3} 50%); border-color:${a.c5}; border-radius:${rad}px;"></span><span class="accent-name">${a.name}</span></button>`;
+                    return `<button type="button" class="accent-swatch" data-group="tema" data-key="${k}" aria-label="Tema ${a.name}" aria-pressed="false" onclick="skuySetLook('tema','${k}')"><span class="accent-dot" style="background:linear-gradient(135deg, ${a.c2} 50%, ${a.c3} 50%); border-color:${a.c5}; "></span><span class="accent-name">${a.name}</span></button>`;
                 }).join('');
                 let html = `<p class="look-label" style="margin-top:0;">TEMA</p><div style="display:flex; gap:6px;">${temaHtml}</div>`;
                 PROFIL_LOOK_GROUPS.forEach(g => {
-                    html += `<p class="look-label">${g.title}</p><div class="seg">` +
-                        Object.keys(g.labels).map(k => `<button type="button" class="seg-btn" data-group="${g.group}" data-key="${k}" aria-pressed="false" onclick="skuySetLook('${g.group}','${k}')">${g.labels[k]}</button>`).join('') +
+                    html += `<p class="look-label">${g.title}</p><div class="seg seg-${g.group}">` +
+                        Object.keys(g.labels).map(k => `<button type="button" class="seg-btn" data-group="${g.group}" data-key="${k}" aria-pressed="false" onclick="skuySetLook('${g.group}','${k}')">${g.group === 'latar' ? `<span class="latar-thumb" data-thumb="${k}"></span>` : ''}${g.labels[k]}</button>`).join('') +
                         `</div>`;
                 });
                 wrap.innerHTML = html;
@@ -3552,11 +3579,53 @@
                 b.classList.toggle('active', on);
                 b.setAttribute('aria-pressed', on ? 'true' : 'false');
             });
+            // Gambar kecil pilihan latar, warnanya ikut tema aktif
+            const warna = SKUY_ACCENTS[skuyGetLook('tema')].c3;
+            wrap.querySelectorAll('[data-thumb]').forEach(el => {
+                const k = el.dataset.thumb;
+                let img = 'none', size = 'auto';
+                if (k === 'titik') { img = skuyPatternUri('titik', warna); size = '11px 11px'; }
+                else if (k === 'garis') { img = skuyPatternUri('garis', warna); size = '17px 11px'; }
+                else if (k === 'ikon' && SKUY_PATTERN_BASE) {
+                    img = SKUY_PATTERN_BASE.split('%235483b3').join('%23' + warna.replace('#', ''));
+                    size = '90px 90px';
+                }
+                el.style.backgroundImage = img;
+                el.style.backgroundSize = size;
+            });
             const sub = document.getElementById('profil-look-sub');
             if (sub) {
                 sub.textContent = 'Tema ' + SKUY_ACCENTS[skuyGetLook('tema')].name + ' · teks ' + PROFIL_LOOK_GROUPS[2].labels[skuyGetLook('teks')].toLowerCase();
             }
         }
+
+        function skuyOpenLook() {
+            const el = document.getElementById('lookSheet');
+            updateProfilAccentUI();
+            el.style.display = 'flex';
+            void el.offsetWidth;
+            el.classList.add('show');
+            document.body.style.overflow = 'hidden';
+            history.pushState({ skuyLook: true }, '');
+        }
+
+        function skuyHideLook() {
+            const el = document.getElementById('lookSheet');
+            if (!el || !el.classList.contains('show')) return;
+            el.classList.remove('show');
+            document.body.style.overflow = '';
+            setTimeout(() => { if (!el.classList.contains('show')) el.style.display = 'none'; }, 350);
+        }
+
+        function skuyCloseLook() {
+            if (history.state && history.state.skuyLook) history.back();
+            else skuyHideLook();
+        }
+        window.addEventListener('popstate', skuyHideLook);
+        document.addEventListener('keydown', e => {
+            const el = document.getElementById('lookSheet');
+            if (e.key === 'Escape' && el && el.classList.contains('show')) skuyCloseLook();
+        });
 
         function updateProfilNotifUI() {
             const isOn = localStorage.getItem('notifEnabled') !== 'false';
@@ -3950,19 +4019,17 @@
                     <p style="font-size: calc(11px * var(--fs, 0.92)); font-weight:800; color:var(--color-3); letter-spacing:0.5px; margin:4px 0 0;">PENGATURAN</p>
 
                     <!-- Tampilan -->
-                    <div style="background:var(--white); border:1.5px solid var(--color-5); border-radius:14px; padding:14px 16px;">
-                        <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
-                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--color-2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <button type="button" class="look-row" onclick="skuyOpenLook()" aria-haspopup="dialog">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--color-2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/>
                                 <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
                             </svg>
-                            <div>
-                                <p style="font-size: calc(13px * var(--fs, 0.92)); font-weight:700; color:var(--color-1); margin:0;">Tampilan</p>
-                                <p id="profil-look-sub" style="font-size: calc(11px * var(--fs, 0.92)); color:var(--color-3); margin:2px 0 0;">Tema, latar, kartu, ukuran teks</p>
-                            </div>
-                        </div>
-                        <div id="profil-look"></div>
-                    </div>
+                        <span style="flex:1;">
+                            <span style="display:block; font-size: calc(13px * var(--fs, 0.92)); font-weight:700; color:var(--color-1);">Tampilan</span>
+                            <span id="profil-look-sub" style="display:block; font-size: calc(11px * var(--fs, 0.92)); color:var(--color-3); margin-top:2px;">Tema, latar, kartu, ukuran teks</span>
+                        </span>
+                        <span aria-hidden="true" style="font-size:20px; color:var(--color-3);">&#8250;</span>
+                    </button>
 
                     <!-- Toggle Notifikasi -->
                     <div onclick="toggleNotif(); updateProfilNotifUI()" style="display:flex; align-items:center; justify-content:space-between; background:var(--white); border:1.5px solid var(--color-5); border-radius:14px; padding:14px 16px; cursor:pointer;">
@@ -3999,6 +4066,28 @@
         </div>
 
     </div>
+    <div id="lookSheet" class="modal-overlay" onclick="if(event.target===this) skuyCloseLook()">
+        <div class="look-box" role="dialog" aria-modal="true" aria-label="Tampilan">
+            <div class="look-head">
+                <span>Tampilan</span>
+                <button type="button" onclick="skuyCloseLook()">Selesai</button>
+            </div>
+            <div class="look-preview" aria-hidden="true">
+                <div class="schedule-cards">
+                    <div class="schedule-card highlight">
+                        <p class="sc-time">07.45<br>08.25</p>
+                        <div><p class="sc-mapel">Matematika</p><p class="sc-guru">Contoh guru</p></div>
+                    </div>
+                    <div class="schedule-card">
+                        <p class="sc-time">08.25<br>09.05</p>
+                        <div><p class="sc-mapel">Bahasa Inggris</p><p class="sc-guru">Contoh guru</p></div>
+                    </div>
+                </div>
+            </div>
+            <div class="look-body"><div id="profil-look"></div></div>
+        </div>
+    </div>
+
     <!-- ══════════════════════════════════════════════════════════════════
          Elemen "melayang" (position:fixed) sengaja ditaro LANGSUNG di bawah
          <body>, BUKAN di dalam .container/#mainScheduleContent lagi. Sebab:
@@ -5868,7 +5957,7 @@
                 const days = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
                 const schedule = jadwalData[currentWeekType][days[now.getDay()]] || [];
                 // Reset semua highlight dulu
-                document.querySelectorAll('.schedule-card').forEach(el => el.classList.remove('highlight'));
+                document.querySelectorAll('#scheduleCards .schedule-card').forEach(el => el.classList.remove('highlight'));
                 schedule.forEach((item, index) => {
                     // Skip entry kosong
                     if (!item[0] || !item[0].trim()) return;
