@@ -3638,17 +3638,17 @@
         // Format pesan lapor masalah (*teks* = tebal di WhatsApp)
         function skuyPesanLapor() {
             return [
-                'Hai Mas Naufal \u{1F44B}',
+                'Halo Mas Naufal 👋',
                 '',
-                'Mohon izin, saya ingin menyampaikan kendala yang saya temui saat menggunakan aplikasi *SkuyJadwal*.',
+                'Izin menyampaikan, saya menemukan kendala saat menggunakan aplikasi *SkuyJadwal*:',
                 '',
-                '\u{1F4CC} *Kelas:* ' + (localStorage.getItem('userKelas') || '-'),
-                '\u{1F4F1} *Tipe HP:* ',
+                '> 🎓 *Kelas:* ' + (localStorage.getItem('userKelas') || ''),
+                '> 📱 *Tipe HP:* ',
                 '',
-                '\u{1F4DD} *Keluhan saya:*',
-                '[tulis di sini]',
+                '📝 *Detail kendala:*',
+                '[Tulis kendala di sini]',
                 '',
-                'Mohon untuk perbaikannya, Mas. Terima kasih \u{1F64F}'
+                'Mohon bantuannya untuk dicek ya, Mas. Terima kasih banyak! ✨'
             ].join('\n');
         }
 
