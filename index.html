@@ -3687,6 +3687,18 @@
             }
         }
 
+        function skuyTanyaKeluar(buka) {
+            const el = document.getElementById('keluarModal');
+            if (buka) {
+                el.style.display = 'flex';
+                void el.offsetWidth;
+                el.classList.add('show');
+            } else {
+                el.classList.remove('show');
+                el.style.display = 'none';
+            }
+        }
+
         function updateProfilNotifUI() {
             updateProfilBantuanUI();
             const isOn = localStorage.getItem('notifEnabled') !== 'false';
@@ -4175,6 +4187,19 @@
         </div>
     </div>
 
+    <div id="keluarModal" class="modal-overlay" onclick="if(event.target===this) skuyTanyaKeluar(false)"
+        style="z-index:4500; background:rgba(2,16,36,0.55); cursor:default;">
+        <div role="alertdialog" aria-modal="true" aria-labelledby="keluarJudul"
+            style="width:calc(100% - 48px); max-width:320px; background:var(--white); border-radius:18px; padding:20px; text-align:center;">
+            <p id="keluarJudul" style="margin:0; font-size:calc(16px * var(--fs, 0.92)); font-weight:800; color:var(--color-1);">Yakin mau keluar?</p>
+            <p style="margin:8px 0 18px; font-size:calc(12px * var(--fs, 0.92)); color:var(--color-3);">Kamu perlu login lagi untuk masuk.</p>
+            <div style="display:flex; gap:10px;">
+                <button type="button" class="seg-btn" onclick="skuyTanyaKeluar(false)">Batal</button>
+                <button type="button" class="seg-btn active" onclick="this.disabled=true; this.textContent='Keluar...'; logout()">Keluar</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ══════════════════════════════════════════════════════════════════
          Elemen "melayang" (position:fixed) sengaja ditaro LANGSUNG di bawah
          <body>, BUKAN di dalam .container/#mainScheduleContent lagi. Sebab:
@@ -4201,7 +4226,7 @@
         </svg>EDIT JADWAL HARIAN</button>
 
     <div id="btnKeluarWrap" style="width: calc(100% - 20px); max-width: 410px; margin-top: 24px; display:none;">
-        <button id="btnKeluar" onclick="logout()"
+        <button id="btnKeluar" onclick="skuyTanyaKeluar(true)"
             style="background-color: var(--white); color: var(--color-2); border: 2px solid var(--color-2); border-radius: 10px; padding: 12px 20px; font-size: calc(13px * var(--fs, 0.92)); font-weight: 800; text-transform: uppercase; cursor: pointer; width: 100%; box-shadow: 0 5px 0 var(--color-2);">
             Keluar
         </button>
