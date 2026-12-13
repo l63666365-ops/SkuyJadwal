@@ -249,19 +249,244 @@ body {
 .notif.buka { visibility:visible; background:rgba(2,16,36,.45); transition:background .25s; }
 .notif-kartu { width:100%; max-width:380px; box-sizing:border-box; padding:22px 20px 16px; background:#fff; border-radius:26px; text-align:center; font-family:'Poppins',sans-serif; transform:translateY(120%); transition:transform .25s ease-in; }
 .notif.buka .notif-kartu { transform:none; transition:transform .45s cubic-bezier(.2,1.35,.4,1); }
-.notif-ikon { width:60px; height:60px; margin:0 auto 12px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:#C1E8FF; color:#052659; }
-.notif[data-jenis="salah"] .notif-ikon { background:#fde3e3; color:#c62828; }
-.notif.buka .notif-ikon { animation:goyang .6s .2s both; }
-.notif-ikon svg { width:30px; height:30px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
-.notif.buka[data-jenis="sukses"] path { stroke-dasharray:30; animation:gambar .5s .25s both; }
+.notif-maskot { width:112px; height:144px; margin:-92px auto -14px; cursor:pointer; filter:drop-shadow(0 8px 10px rgba(2,16,36,.25)); }
+.notif.buka .notif-maskot { animation:muncul .6s .12s cubic-bezier(.2,1.6,.4,1) both, mascotBob 1.8s .75s ease-in-out infinite; }
+.notif.buka h2, .notif.buka p, .notif.buka button { animation:naik .4s .2s cubic-bezier(.2,1.5,.4,1) both; }
+.notif.buka p { animation-delay:.27s; }
+.notif.buka button { animation-delay:.34s; }
+.notif button:active { transform:scale(.95); }
+.kertas { position:fixed; top:-14px; width:9px; height:14px; border-radius:2px; animation:jatuh 1.5s ease-in forwards; pointer-events:none; }
+@keyframes muncul { from{transform:translateY(60px) scale(.3);opacity:0} }
+@keyframes naik { from{transform:translateY(16px);opacity:0} }
+@keyframes jatuh { to{transform:translateY(105vh) rotate(720deg)} }
+@media (prefers-reduced-motion:reduce) { .kertas { display:none; } }
+.mascot-bot {
+            position: relative;
+            animation: mascotBob 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+            transform-origin: bottom center;
+        }
+.mascot-bot svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+@keyframes mascotBob {
+            0% { transform: translateY(0) scale(1.08, 0.9) rotate(-6deg); }
+            18% { transform: translateY(-4px) scale(0.96, 1.06) rotate(-2deg); }
+            45% { transform: translateY(-18px) scale(0.92, 1.12) rotate(4deg); }
+            75% { transform: translateY(-3px) scale(0.97, 1.05) rotate(6deg); }
+            100% { transform: translateY(0) scale(1.08, 0.9) rotate(-6deg); }
+        }
+.mascot-bot .eye {
+            animation: mascotEyeLife 5s ease-in-out infinite;
+            transform-origin: center;
+        }
+.mascot-bot .eye.right {
+            animation-delay: .15s;
+        }
+@keyframes mascotEyeLife {
+            0%, 50%, 100% { transform: translateX(0) scale(1); }
+            53%, 57% { transform: translateX(0) scaleY(.1); }
+            68% { transform: translateX(-5px) scale(1.15); }
+            78% { transform: translateX(5px) scale(1.15); }
+            88% { transform: translateX(0) scale(1); }
+        }
+.mascot-bot .mouth-happy {
+            opacity: 0;
+            transition: opacity .3s;
+        }
+.mascot-bot.mood-happy .mouth-sad {
+            opacity: 0;
+        }
+.mascot-bot.mood-happy .mouth-happy {
+            opacity: 1;
+        }
+.mascot-bot .ant-tip {
+            fill: var(--color-4);
+            transition: fill .3s;
+        }
+.mascot-bot.mood-happy .ant-tip {
+            fill: #28a745;
+        }
+.mascot-bot .mascot-antenna {
+            transform-origin: 60px 44px;
+            animation: mascotAntennaWobble 1.8s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+        }
+@keyframes mascotAntennaWobble {
+            0% { transform: rotate(10deg); }
+            20% { transform: rotate(-18deg); }
+            45% { transform: rotate(16deg); }
+            70% { transform: rotate(-8deg); }
+            100% { transform: rotate(10deg); }
+        }
+.mascot-bot .arm-l {
+            transform-origin: 22px 75px;
+            animation: mascotArmL 1.8s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+        }
+.mascot-bot .arm-r {
+            transform-origin: 98px 75px;
+            animation: mascotArmR 1.8s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+        }
+@keyframes mascotArmL {
+            0% { transform: rotate(20deg); }
+            45% { transform: rotate(-45deg); }
+            100% { transform: rotate(20deg); }
+        }
+@keyframes mascotArmR {
+            0% { transform: rotate(-20deg); }
+            45% { transform: rotate(45deg); }
+            100% { transform: rotate(-20deg); }
+        }
+.mascot-bot .brow {
+            transition: transform .35s ease;
+        }
+.mascot-bot.mood-happy .brow.left {
+            transform: translateY(-3px) rotate(-10deg);
+        }
+.mascot-bot.mood-happy .brow.right {
+            transform: translateY(-3px) rotate(10deg);
+        }
+.mascot-bot.mood-search .brow.left {
+            transform: translateY(3px) rotate(16deg);
+        }
+.mascot-bot.mood-search .brow.right {
+            transform: translateY(-4px) rotate(-14deg);
+        }
+.mascot-bot.mood-sleep .brow {
+            display: none;
+        }
+.mascot-bot .blush {
+            display: none;
+            opacity: .85;
+        }
+.mascot-bot.mood-happy .blush {
+            display: block;
+        }
+.mascot-bot .confetti {
+            display: none;
+        }
+.mascot-bot.mood-happy .confetti {
+            display: block;
+            animation: mascotConfetti 2.2s ease-in-out infinite;
+        }
+.mascot-bot .confetti.c2 { animation-delay: .3s; }
+.mascot-bot .confetti.c3 { animation-delay: .6s; }
+.mascot-bot .confetti.c4 { animation-delay: .9s; }
+@keyframes mascotConfetti {
+            0%, 100% { opacity: 0; transform: translateY(0) scale(.4) rotate(0deg); }
+            30% { opacity: 1; transform: translateY(-12px) scale(1.25) rotate(90deg); }
+            60% { opacity: .6; transform: translateY(-20px) scale(.85) rotate(200deg); }
+        }
+.mascot-bot .eye-closed,
+        .mascot-bot .mouth-sleep,
+        .mascot-bot .mascot-z {
+            display: none;
+        }
+.mascot-bot.mood-sleep .eye {
+            display: none;
+        }
+.mascot-bot.mood-sleep .eye-closed {
+            display: block;
+        }
+.mascot-bot.mood-sleep .mouth-sad,
+        .mascot-bot.mood-sleep .mouth-happy {
+            display: none;
+        }
+.mascot-bot.mood-sleep .mouth-sleep {
+            display: block;
+        }
+.mascot-bot.mood-sleep .mascot-z {
+            display: block;
+            font-family: inherit;
+            font-weight: 700;
+            fill: var(--color-4);
+            animation: mascotZFloat 2.6s ease-in-out infinite;
+        }
+.mascot-bot.mood-sleep .mascot-z.z2 {
+            animation-delay: .7s;
+        }
+@keyframes mascotZFloat {
+            0%, 100% { opacity: 0; transform: translateY(4px); }
+            40% { opacity: .8; }
+            80% { opacity: 0; transform: translateY(-10px); }
+        }
+.mascot-bot.mood-sleep .ant-tip {
+            fill: var(--color-3);
+            opacity: .6;
+        }
+.mascot-bot.mood-sleep {
+            animation: mascotBreathe 3s ease-in-out infinite;
+        }
+@keyframes mascotBreathe {
+            0%, 100% { transform: translateY(0) scale(1, 1) rotate(-3deg); }
+            50% { transform: translateY(-7px) scale(1.06, 0.95) rotate(3deg); }
+        }
+.mascot-bot.mood-sleep .mascot-antenna {
+            animation: mascotAntennaSway 3s ease-in-out infinite;
+        }
+@keyframes mascotAntennaSway {
+            0%, 100% { transform: rotate(-4deg); }
+            50% { transform: rotate(4deg); }
+        }
+.mascot-bot.mood-sleep .arm-l,
+        .mascot-bot.mood-sleep .arm-r {
+            animation: none;
+        }
+.mascot-bot.mood-sleep .arm-l {
+            transform: rotate(30deg);
+        }
+.mascot-bot.mood-sleep .arm-r {
+            transform: rotate(-30deg);
+        }
+.mascot-bot .mascot-magnifier {
+            display: none;
+        }
+.mascot-bot.mood-search .mascot-magnifier {
+            display: block;
+            animation: mascotMagWobble .8s ease-in-out infinite;
+            transform-origin: 94px 90px;
+        }
+@keyframes mascotMagWobble {
+            0%, 100% { transform: rotate(-20deg) scale(1); }
+            50% { transform: rotate(20deg) scale(1.1); }
+        }
+.mascot-bot.mood-search {
+            animation: mascotShake .7s ease-in-out infinite;
+        }
+@keyframes mascotShake {
+            0%, 100% { transform: rotate(-11deg) translateX(-3px); }
+            50% { transform: rotate(11deg) translateX(3px); }
+        }
+.mascot-bot.mood-search .arm-l,
+        .mascot-bot.mood-search .arm-r {
+            animation: none;
+        }
+.mascot-bot.mood-search .arm-l {
+            transform: rotate(-35deg);
+        }
+.mascot-bot.mood-search .arm-r {
+            transform: rotate(35deg);
+        }
+@keyframes mascotGlow {
+            0%, 100% { transform: scale(1); opacity: .5; }
+            50% { transform: scale(1.1); opacity: .75; }
+        }
+@keyframes mascotShadow {
+            0%, 100% { transform: scaleX(1); opacity: .4; }
+            50% { transform: scaleX(.8); opacity: .2; }
+        }
+.mascot-wrap-lg .mascot-bot {
+            position: relative;
+            z-index: 2;
+            width: 82px;
+            height: 98px;
+        }
 .notif h2 { margin:0 0 6px; font-size:18px; color:#021024; }
 .notif p { margin:0 0 16px; font-size:13px; line-height:1.6; color:#4a5f7d; overflow-wrap:anywhere; }
 .notif button { width:100%; padding:13px; border:0; border-radius:14px; font:700 14px 'Poppins',sans-serif; cursor:pointer; background:#052659; color:#fff; }
 .notif button.kedua { margin-top:6px; background:transparent; color:#4a5f7d; }
 .notif button[hidden] { display:none; }
 input.keliru { border-color:#c62828 !important; animation:geleng .4s; }
-@keyframes goyang { 25%{transform:rotate(-14deg)} 50%{transform:rotate(11deg)} 75%{transform:rotate(-6deg)} }
-@keyframes gambar { from{stroke-dashoffset:30} to{stroke-dashoffset:0} }
 @keyframes geleng { 25%,75%{transform:translateX(-7px)} 50%{transform:translateX(7px)} }
 @media (prefers-reduced-motion:reduce) { .notif, .notif *, input.keliru { animation:none !important; transition:none !important; } }
 </style>
@@ -300,7 +525,46 @@ input.keliru { border-color:#c62828 !important; animation:geleng .4s; }
 
 <div class="notif" id="notif">
   <div class="notif-kartu" role="alertdialog" aria-modal="true" aria-labelledby="notifJudul" aria-describedby="notifPesan">
-    <div class="notif-ikon"><svg viewBox="0 0 24 24" id="notifIkon"></svg></div>
+    <div class="notif-maskot mascot-bot" id="notifMaskot"><svg viewBox="0 -14 120 154" xmlns="http://www.w3.org/2000/svg">
+                    <g class="mascot-antenna">
+                        <line x1="60" y1="44" x2="60" y2="26" stroke="var(--color-3)" stroke-width="4" stroke-linecap="round"/>
+                        <circle class="ant-tip" cx="60" cy="22" r="6"/>
+                    </g>
+
+                    <circle class="confetti c1" cx="12" cy="34" r="3" fill="var(--color-4)"/>
+                    <rect class="confetti c2" x="100" y="28" width="5" height="5" fill="#f2b705"/>
+                    <circle class="confetti c3" cx="8" cy="64" r="3" fill="#28a745"/>
+                    <rect class="confetti c4" x="103" y="70" width="5" height="5" fill="var(--color-3)"/>
+
+                    <rect class="arm-l" x="2" y="70" width="20" height="10" rx="5" fill="var(--color-2)"/>
+                    <rect class="arm-r" x="98" y="70" width="20" height="10" rx="5" fill="var(--color-2)"/>
+
+                    <rect x="20" y="40" width="80" height="80" rx="28" fill="var(--color-2)"/>
+                    <rect x="32" y="56" width="56" height="46" rx="18" fill="var(--color-5)"/>
+
+                    <path class="brow left" d="M41,68 Q48,63 55,68" stroke="var(--color-1)" stroke-width="3" fill="none" stroke-linecap="round"/>
+                    <path class="brow right" d="M65,68 Q72,63 79,68" stroke="var(--color-1)" stroke-width="3" fill="none" stroke-linecap="round"/>
+
+                    <circle class="eye left" cx="48" cy="78" r="5" fill="var(--color-1)"/>
+                    <circle class="eye right" cx="72" cy="78" r="5" fill="var(--color-1)"/>
+                    <path class="eye-closed left" d="M42,78 Q48,83 54,78" stroke="var(--color-1)" stroke-width="3" fill="none" stroke-linecap="round"/>
+                    <path class="eye-closed right" d="M66,78 Q72,83 78,78" stroke="var(--color-1)" stroke-width="3" fill="none" stroke-linecap="round"/>
+
+                    <circle class="blush left" cx="40" cy="90" r="5" fill="#ff8fa3"/>
+                    <circle class="blush right" cx="80" cy="90" r="5" fill="#ff8fa3"/>
+
+                    <path class="mouth-sad" d="M50,95 Q60,89 70,95" stroke="var(--color-1)" stroke-width="3" fill="none" stroke-linecap="round"/>
+                    <path class="mouth-happy" d="M50,90 Q60,99 70,90" stroke="var(--color-1)" stroke-width="3" fill="none" stroke-linecap="round"/>
+                    <circle class="mouth-sleep" cx="60" cy="93" r="4" fill="var(--color-1)"/>
+
+                    <text class="mascot-z z1" x="80" y="10" font-size="14">z</text>
+                    <text class="mascot-z z2" x="92" y="-2" font-size="10">z</text>
+
+                    <g class="mascot-magnifier">
+                        <circle cx="94" cy="90" r="11" fill="none" stroke="var(--color-3)" stroke-width="4"/>
+                        <line x1="102" y1="98" x2="112" y2="108" stroke="var(--color-3)" stroke-width="4" stroke-linecap="round"/>
+                    </g>
+                </svg></div>
     <h2 id="notifJudul"></h2>
     <p id="notifPesan"></p>
     <button type="button" id="notifUtama"></button>
@@ -346,11 +610,20 @@ KELAS_STAF.forEach(function (k) {
     STAF['sek' + k.toLowerCase().replace(/\s+/g, '') + DOMAIN_SEKOLAH] = { role: 'sekretaris', kelas: k };
 });
 
-const IKON = {
-    salah: '<path d="M12 7v6"/><path d="M12 17h.01"/>',
-    tanya: '<path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4"/><path d="M12 18h.01"/>',
-    sukses: '<path d="M5 12.5l4.5 4.5L19 7.5"/>'
-};
+const SUASANA = { salah: '', tanya: 'mood-search', sukses: 'mood-happy' };
+const acak = d => Array.isArray(d) ? d[Math.floor(Math.random() * d.length)] : d;
+let salahSandi = 0;
+
+function hujanKertas() {
+    const warna = ['#052659', '#5483b3', '#c1e8ff', '#f2b705', '#ff8fa3', '#28a745'];
+    for (let i = 0; i < 36; i++) {
+        const k = document.createElement('i');
+        k.className = 'kertas';
+        k.style.cssText = 'left:' + Math.random() * 100 + '%;background:' + warna[i % 6] + ';animation-delay:' + Math.random() * .5 + 's';
+        document.getElementById('notif').appendChild(k);
+        setTimeout(() => k.remove(), 2200);
+    }
+}
 
 // opsi: { jenis, judul, pesan, tombol, aksi, kolom }
 function notif(opsi) {
@@ -359,8 +632,11 @@ function notif(opsi) {
     const tutup = document.getElementById('notifTutup');
     const kolom = opsi.kolom && document.getElementById(opsi.kolom);
     el.dataset.jenis = opsi.jenis || 'salah';
-    document.getElementById('notifIkon').innerHTML = IKON[el.dataset.jenis];
-    document.getElementById('notifJudul').textContent = opsi.judul;
+    const maskot = document.getElementById('notifMaskot');
+    maskot.className = 'notif-maskot mascot-bot ' + SUASANA[el.dataset.jenis];
+    if (opsi.jenis === 'sukses') hujanKertas();
+    if (navigator.vibrate) navigator.vibrate(opsi.jenis === 'sukses' ? 30 : [40, 60, 40]);
+    document.getElementById('notifJudul').textContent = acak(opsi.judul);
     document.getElementById('notifPesan').textContent = opsi.pesan;
     const selesai = opsi.jenis === 'sukses';
     utama.hidden = selesai;
@@ -383,6 +659,9 @@ document.querySelectorAll('#username, #password').forEach(function (i) {
     i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); handleLogin(); } });
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') tutupNotif(); });
+document.getElementById('notifMaskot').addEventListener('click', function () {
+    this.animate([{ translate: '0 0' }, { translate: '0 -28px', rotate: '12deg' }, { translate: '0 0' }], { duration: 450, easing: 'ease-out' });
+});
 window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 
 function setTombol(sibuk) {
@@ -424,7 +703,7 @@ function bersihkanSesiAuth() {
 
 async function loginStaf(email, password, staf) {
     if (!password) {
-        notif({ jenis: 'tanya', judul: 'Password-nya belum diisi', pesan: 'Akun pengurus wajib pakai password.', tombol: 'Isi password', kolom: 'password' });
+        notif({ jenis: 'tanya', judul: ['Eits, kuncinya mana?', 'Password-nya ketinggalan!'], pesan: 'Akun pengurus wajib pakai password.', tombol: 'Isi password', kolom: 'password' });
         return;
     }
     setTombol(true);
@@ -436,7 +715,7 @@ async function loginStaf(email, password, staf) {
         });
         const d = await r.json();
         if (!r.ok) {
-            notif({ judul: 'Belum bisa masuk', pesan: pesanAuth(d && d.error && d.error.message), tombol: 'Coba lagi', kolom: 'password' });
+            notif({ judul: ['Ups, pintunya belum kebuka', 'Hmm, belum cocok nih'], pesan: pesanAuth(d && d.error && d.error.message) + (++salahSandi >= 3 ? ' Lupa password? Tanya admin aja.' : ''), tombol: 'Coba lagi', kolom: 'password' });
             return;
         }
         localStorage.setItem('role', staf.role);
@@ -448,8 +727,8 @@ async function loginStaf(email, password, staf) {
         localStorage.setItem('authRefreshToken', d.refreshToken);
         localStorage.setItem('authExpiry', String(Date.now() + Number(d.expiresIn || 3600) * 1000));
         localStorage.setItem('isLoggedIn', 'true');
-        notif({ jenis: 'sukses', judul: 'Halo, ' + (staf.role === 'admin' ? 'Admin' : 'Sekretaris ' + staf.kelas) + '!', pesan: 'Membuka jadwal kamu...' });
-        await Promise.all([catatLogin(email, staf.kelas, staf.role, d.idToken), jeda(1200)]);
+        notif({ jenis: 'sukses', judul: 'Halo, ' + (staf.role === 'admin' ? 'Admin' : 'Sekretaris ' + staf.kelas) + '!', pesan: 'Siap bertugas! Membuka jadwal...' });
+        await Promise.all([catatLogin(email, staf.kelas, staf.role, d.idToken), jeda(1800)]);
         window.location.href = './index.html';
     } catch (e) {
         notif({ judul: navigator.onLine ? 'Server belum merespons' : 'Kamu lagi offline', pesan: 'Cek internet, lalu coba lagi.', tombol: 'Coba lagi', aksi: handleLogin });
@@ -466,7 +745,7 @@ async function handleLogin() {
     tutupNotif();
 
     if (!email) {
-        notif({ jenis: 'tanya', judul: 'Email-nya masih kosong', pesan: 'Isi pakai email sekolah, contohnya 12345' + DOMAIN_SEKOLAH, tombol: 'Isi email', kolom: 'username' });
+        notif({ jenis: 'tanya', judul: ['Halo? Isi dulu dong', 'Kosong melompong nih'], pesan: 'Isi pakai email sekolah, contohnya 12345' + DOMAIN_SEKOLAH, tombol: 'Isi email', kolom: 'username' });
         return;
     }
 
@@ -474,10 +753,10 @@ async function handleLogin() {
         const awalan = email.split('@')[0];
         const saran = awalan + DOMAIN_SEKOLAH;
         if (/^\d{5}$/.test(awalan) || STAF[saran]) {
-            notif({ jenis: 'tanya', judul: 'Maksud kamu ini?', pesan: saran, tombol: 'Ya, pakai ini', kolom: 'username',
+            notif({ jenis: 'tanya', judul: ['Aha! Maksud kamu ini?', 'Kayaknya salah alamat, deh'], pesan: saran, tombol: 'Yes, itu dia!', kolom: 'username',
                 aksi: function () { input.value = saran; input.classList.remove('keliru'); handleLogin(); } });
         } else {
-            notif({ judul: 'Pakai email sekolah, ya', pesan: 'Akhirannya harus ' + DOMAIN_SEKOLAH, tombol: 'Perbaiki', kolom: 'username' });
+            notif({ judul: ['Ini bukan email sekolah', 'Waduh, nyasar email!'], pesan: 'Akhirannya harus ' + DOMAIN_SEKOLAH, tombol: 'Perbaiki', kolom: 'username' });
         }
         return;
     }
@@ -519,11 +798,11 @@ async function handleLogin() {
         localStorage.setItem('userEmail', email);
         localStorage.setItem('isLoggedIn', 'true');
         setTombol(true);
-        notif({ jenis: 'sukses', judul: 'Halo, anak ' + kelas + '!', pesan: 'Membuka jadwal kamu...' });
-        await Promise.all([catatLogin(email, kelas, 'user', null), jeda(1200)]);
+        notif({ jenis: 'sukses', judul: ['Yeay, anak ' + kelas + ' datang!', 'Halo, anak ' + kelas + '!'], pesan: acak(['Jadwalmu lagi disiapin...', 'Cek PR dulu, yuk...', 'Semangat hari ini!']) });
+        await Promise.all([catatLogin(email, kelas, 'user', null), jeda(1800)]);
         window.location.href = './index.html';
     } else {
-        notif({ judul: 'Belum terdaftar', pesan: email + ' tidak ada di daftar. Cek lagi angkanya, ya.', tombol: 'Perbaiki', kolom: 'username' });
+        notif({ judul: ['Kamu siapa, ya?', 'Nomornya nggak ketemu'], pesan: email + ' tidak ada di daftar. Cek lagi angkanya, ya.', tombol: 'Perbaiki', kolom: 'username' });
     }
 }
 
