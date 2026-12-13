@@ -3770,9 +3770,17 @@
             <label>File Lampiran</label>
             <div id="editExistingFiles"></div>
             <div id="editNewFilesPreview" style="display:flex; flex-direction:column; gap:6px; margin-bottom:6px;"></div>
-            <button type="button" class="btn-edit-cancel"
-                style="width:100%; border-radius:10px; padding:9px; font-size: calc(12px * var(--fs, 0.92)); font-weight:bold; cursor:pointer; border:1px dashed var(--color-4); background:transparent; color: var(--color-3);"
-                onclick="document.getElementById('editTaskFileInput').click()">+ Tambah File</button>
+            <div style="display:flex; gap:6px;">
+                <button type="button" class="btn-edit-cancel"
+                    style="flex:1; border-radius:10px; padding:9px; font-size: calc(12px * var(--fs, 0.92)); font-weight:bold; cursor:pointer; border:1px dashed var(--color-4); background:transparent; color: var(--color-3);"
+                    onclick="pilihLampiran('kamera')">+ Kamera</button>
+                <button type="button" class="btn-edit-cancel"
+                    style="flex:1; border-radius:10px; padding:9px; font-size: calc(12px * var(--fs, 0.92)); font-weight:bold; cursor:pointer; border:1px dashed var(--color-4); background:transparent; color: var(--color-3);"
+                    onclick="pilihLampiran('video')">+ Video</button>
+                <button type="button" class="btn-edit-cancel"
+                    style="flex:1; border-radius:10px; padding:9px; font-size: calc(12px * var(--fs, 0.92)); font-weight:bold; cursor:pointer; border:1px dashed var(--color-4); background:transparent; color: var(--color-3);"
+                    onclick="pilihLampiran('file')">+ File</button>
+            </div>
             <input type="file" id="editTaskFileInput" style="display:none"
                 multiple onchange="previewEditFiles(this)">
 
@@ -4768,6 +4776,10 @@
 
             document.addEventListener('click', tutupMenuLampiran);
 
+            function lagiEditTugas() {
+                return document.getElementById('editTaskModal').classList.contains('show');
+            }
+
             function pilihLampiran(jenis, bawaan) {
                 tutupMenuLampiran();
                 if (!bawaan && (jenis === 'kamera' || jenis === 'video') &&
@@ -4775,7 +4787,7 @@
                     bukaKamera(jenis);
                     return;
                 }
-                const input = document.getElementById('taskImageInput');
+                const input = document.getElementById(lagiEditTugas() ? 'editTaskFileInput' : 'taskImageInput');
                 const jenisFile = {
                     kamera: 'image/*',
                     video: 'video/*',
@@ -4969,7 +4981,7 @@
             function pakaiHasilKamera(blob, awalan, ext) {
                 const stamp = new Date().toISOString().replace(/\D/g, '').slice(0, 14);
                 const file = new File([blob], `${awalan}-${stamp}.${ext}`, { type: blob.type.split(';')[0] });
-                previewTaskFiles({ files: [file] });
+                (lagiEditTugas() ? previewEditFiles : previewTaskFiles)({ files: [file] });
                 const a = document.createElement('a');
                 a.href = URL.createObjectURL(file);
                 a.download = file.name;
